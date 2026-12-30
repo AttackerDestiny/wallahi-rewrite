@@ -1232,7 +1232,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-157-paper-planter-progression", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-158-autoquest-treat-buy", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1719,7 +1719,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.157"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.158"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -29160,8 +29160,42 @@ if not v140 then
 v139 -= 1
 end
 end
-if not v140 or not inventory:Has({ Treat = math.ceil(v140.Needed / 10) }) then
+if not v140 then
 continue
+end
+local treatNeed = math.ceil(v140.Needed / 10)
+if not inventory:Has({ Treat = treatNeed }) then
+if cfg.autoquest.treats and not (questData.treatBuyAt and os.clock() < questData.treatBuyAt) then
+local treatPackage = { Category = "Buff", Type = "Treat", Amount = treatNeed }
+local playerData = gameApi:Cache()
+if gameApi:CanBuy(playerData, nil, treatPackage) then
+local shops = workspace:FindFirstChild("Shops")
+local treatShop = shops and shops:FindFirstChild("TreatShop")
+local items = treatShop and treatShop:FindFirstChild("Items")
+local treatPart = items and (items:FindFirstChild("Treat") or items:FindFirstChild("Treat x10"))
+local treatPos = treatPart and treatPart.Position or Vector3.new(-230, 7, 88)
+jobStart("Buying Treats")
+if distanceTo(treatPos, true) > 12 then
+goTo(treatPos, "Treat Shop")
+end
+task.wait(0.25)
+if gameApi:Event("ItemPackageEvent", "Purchase", treatPackage) then
+gameApi:CacheUpdate()
+inventory.time.Treat = nil
+questData.treatBuyAt = nil
+task.wait(0.3)
+else
+logger.warn("Failed to buy Treats")
+questData.treatBuyAt = os.clock() + 3
+task.wait(1)
+end
+else
+questData.treatBuyAt = os.clock() + 3
+end
+end
+if not inventory:Has({ Treat = treatNeed }) then
+continue
+end
 end
 if not v134.Progress or not v134.Level then
 questData:Status("Debug:", "lvl", v139, v137 .. " / " .. v138, desc)
