@@ -1248,7 +1248,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-163-autoquest-independent", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-164-face-hotpath", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1735,7 +1735,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.163"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.164"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -22428,6 +22428,8 @@ state.stopdig = nil
 end
 else
 local faceTarget = nil
+local faceTargetD = nil
+local faceTargetFlame = false
 local field = getFieldAt(getRootPart().Position)
 if field then
 if cfg.face.bubbles then
@@ -22438,8 +22440,9 @@ end
 if distanceTo(k.Position, true) > 6 then
 if getFieldAt(k.Position) == field then
 local distance = distanceTo(k.Position, true)
-if not faceTarget or faceTarget.d < distance then
-faceTarget = { d = distance, v = k }
+if not faceTarget or faceTargetD < distance then
+faceTargetD = distance
+faceTarget = k
 end
 end
 end
@@ -22452,8 +22455,9 @@ k = bubble
 end
 if not ((k.Name ~= true or not k.Gold) and (k.Name == true or k.BrickColor.Name ~= "Fire Yellow") or not (not not (distanceTo(k.Position, true) > 6) and getFieldAt(k.Position) == field)) then
 local distance = distanceTo(k.Position, true)
-if not faceTarget or faceTarget.d < distance then
-faceTarget = { d = distance, v = k }
+if not faceTarget or faceTargetD < distance then
+faceTargetD = distance
+faceTarget = k
 end
 end
 end
@@ -22462,8 +22466,9 @@ if not (not cfg.face.balloons or not buffs["Tidal Surge"]) then
 for k in pairs(tracked.balloons) do
 if not (not k:FindFirstChild("BalloonBody") or not k:FindFirstChild("PlayerName") or k.PlayerName.Value ~= localPlayer.Name or not (not not (distanceTo(k.BalloonBody.Position, true) > 6) and getFieldAt(k.BalloonBody.Position) == field)) then
 local distance = distanceTo(k.BalloonBody.Position, true)
-if not faceTarget or faceTarget.d < distance then
-faceTarget = { d = distance, v = k.BalloonBody }
+if not faceTarget or faceTargetD < distance then
+faceTargetD = distance
+faceTarget = k.BalloonBody
 end
 end
 end
@@ -22473,8 +22478,9 @@ for k in pairs(tracked.balloons) do
 if not (not k:FindFirstChild("BalloonBody") or not k:FindFirstChild("PlayerName") or k.PlayerName.Value ~= localPlayer.Name) then
 if not (k.BalloonBody.BrickColor.Name ~= "Gold" or not (not not (distanceTo(k.BalloonBody.Position, true) > 6) and getFieldAt(k.BalloonBody.Position) == field)) then
 local distance = distanceTo(k.BalloonBody.Position, true)
-if not faceTarget or faceTarget.d < distance then
-faceTarget = { d = distance, v = k.BalloonBody }
+if not faceTarget or faceTargetD < distance then
+faceTargetD = distance
+faceTarget = k.BalloonBody
 end
 end
 end
@@ -22485,8 +22491,9 @@ for k in pairs(tracked.blooms) do
 local Stem = k:FindFirstChild("Stem")
 if not (not Stem or not (not not (distanceTo(Stem.Position, true) > 6) and getFieldAt(Stem.Position) == field)) then
 local distance = distanceTo(Stem.Position, true)
-if not faceTarget or faceTarget.d < distance then
-faceTarget = { d = distance, v = Stem }
+if not faceTarget or faceTargetD < distance then
+faceTargetD = distance
+faceTarget = Stem
 end
 end
 end
@@ -22500,8 +22507,9 @@ k = flame
 end
 if (not flameIsObject and not (not k:FindFirstChild("PF") or not (not not (k.PF.Size.Keypoints[1].Value > 1.4) and k.PF.Color.Keypoints[1].Value.G > 0.2)) or not (not flameIsObject or not (not not (k.Size > 1.4) and not k.Dark))) and getFieldAt(k.Position) == field then
 local distance = distanceTo(k.Position, true)
-if distance > 4 and (not faceTarget or distance < faceTarget.d) then
-faceTarget = { d = distance, v = k }
+if distance > 4 and (not faceTarget or distance < faceTargetD) then
+faceTargetD = distance
+faceTarget = k
 end
 end
 end
@@ -22526,23 +22534,26 @@ local distance = distanceTo(k.Position, true)
 if not ((not flameIsObject or not (not not (k.T > 3) and distance < 30)) and not (not flameIsObject and not (not (os.clock() - flame < 3) or not (distance < 30)))) then
 stopdig = true
 end
-if (not flameIsObject or not (k.T < 3) or not (not not (distance > 4) and distance < 30)) and not (not flameIsObject and not not (os.clock() - flame > 3) and not not (distance > 4) and distance < 30) or not (not faceTarget or not faceTarget.flame or distance < faceTarget.d) then
-if distance > 4 and (not faceTarget or not faceTarget.flame and distance < faceTarget.d) then
-faceTarget = { d = distance, v = k }
+if (not flameIsObject or not (k.T < 3) or not (not not (distance > 4) and distance < 30)) and not (not flameIsObject and not not (os.clock() - flame > 3) and not not (distance > 4) and distance < 30) or not (not faceTarget or not faceTargetFlame or distance < faceTargetD) then
+if distance > 4 and (not faceTarget or not faceTargetFlame and distance < faceTargetD) then
+faceTargetD = distance
+faceTarget = k
 end
 else
-faceTarget = { flame = true, d = distance, v = k }
+faceTargetFlame = true
+faceTargetD = distance
+faceTarget = k
 end
 end
 end
-if not faceTarget or not faceTarget.flame then
+if not faceTarget or not faceTargetFlame then
 state.stopdig = stopdig
 else
 state.stopdig = nil
 end
 end
 if not faceTarget and not (not cfg.face.center or not (distanceTo(position, true) > 6)) then
-faceTarget = { v = field }
+faceTarget = field
 end
 end
 if cfg.face.method ~= "BodyGyro" then
@@ -22551,7 +22562,7 @@ if UserInputService.MouseIcon ~= "rbxasset://textures/MouseLockedCursor.png" the
 input.prepareInput()
 input.pressKey(Enum.KeyCode.LeftShift)
 end
-local position2 = faceTarget.v.Position
+local position2 = faceTarget.Position
 local currentCamera = workspace.CurrentCamera
 currentCamera.CFrame = CFrame.lookAt(currentCamera.CFrame.Position, Vector3.new(position2.X, currentCamera.CFrame.Position.Y - 30, position2.Z))
 end
@@ -22569,7 +22580,7 @@ if not faceTarget then
 gyro.MaxTorque = Vector3.new(0, 0, 0)
 else
 gyro.MaxTorque = Vector3.new(0, math.huge, 0)
-gyro.CFrame = CFrame.new(rootPart.Position, faceTarget.v.Position)
+gyro.CFrame = CFrame.new(rootPart.Position, faceTarget.Position)
 end
 end
 end
