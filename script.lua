@@ -16,7 +16,18 @@ do
 	ensure("newcclosure", function(fn) return fn end)
 	ensure("hookfunction", function(target) return target end)
 	ensure("getconnections", function() return {} end)
-	ensure("firesignal", function() end)
+	ensure("firesignal", function(signal, ...)
+		local gc = env.getconnections
+		if type(gc) == "function" then
+			local ok, list = pcall(gc, signal)
+			if ok and type(list) == "table" then
+				for _, c in ipairs(list) do
+					local fn = type(c) == "table" and c.Function or nil
+					if type(fn) == "function" then pcall(fn, ...) end
+				end
+			end
+		end
+	end)
 	ensure("fireclickdetector", function() end)
 	ensure("firetouchinterest", function() end)
 	if type(env.setclipboard) ~= "function" then
@@ -2327,7 +2338,8 @@ local watchBlooms, watchNpcBees, watchRbcMobs, findMeteor
 do
 	ScreenGui.ScreenInsets = Enum.ScreenInsets.None
 	do
-		local hui = gethui and gethui() or nil
+		local okHui, hui = pcall(function() return gethui and gethui() or nil end)
+		if not okHui then hui = nil end
 		if not hui then
 			local okCg, cg = pcall(function() return getService("CoreGui") end)
 			hui = (okCg and cg) or localPlayer:FindFirstChild("PlayerGui") or localPlayer:WaitForChild("PlayerGui")
@@ -67436,7 +67448,8 @@ do
 	local guiParents = { CoreGui }
 
 	if gethui then
-		local hui = gethui()
+		local okHui, hui = pcall(gethui)
+		if not okHui then hui = nil end
 		if hui then
 			table.insert(guiParents, hui)
 			connections:Add("scripts", hui.ChildAdded:Connect(onMacrowareAdded))
