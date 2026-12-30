@@ -1,4 +1,4 @@
-﻿-- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
+-- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
 local env=(type(getgenv)=="function"and getgenv())or _G
 if env.WallahiLoaderActive then
     warn("[wallahi] This loader is already active; inspect WallahiLoader/WallahiStartup")
@@ -12,7 +12,7 @@ env.WallahiLoaderActive=true
 local ok,why=pcall(function()
     local compiler=loadstring or load
     assert(type(compiler)=="function","Executor does not expose a Luau compiler")
-    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@main/script.lua?t="..tostring(os.time()),true)
+    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@v119/script.lua?t="..tostring(os.time()),true)
     assert(type(source)=="string"and #source>1000,"Downloaded source is empty")
     record.State="compiling"
     local chunk=assert(compiler(source))
