@@ -1914,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-147-toy-hive-hotpaths", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-148-feature-safety-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.147"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.148"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -23569,6 +23569,7 @@ end
 if selectedCount == 0 then
 controls["Auto Monthly Rewards"].Set(false)
 ui.Notify("Auto Monthly Rewards", "You must select at least one planter")
+return
 end
 end
 if cfg.planters.method == "Nectar" then
@@ -24525,7 +24526,7 @@ break
 end
 end
 end
-if not hasDisallowedMob or not inventory:Use(materialName, true) then
+if hasDisallowedMob or not inventory:Use(materialName, true) then
 continue
 end
 jobStart("Using Material:", materialName)
@@ -24545,7 +24546,7 @@ break
 end
 end
 end
-if not hasDisallowedMob or not inventory:Use(materialName, true) then
+if hasDisallowedMob or not inventory:Use(materialName, true) then
 continue
 end
 jobStart("Using Material:", materialName)
@@ -26615,7 +26616,7 @@ end
 function api.blocked()
 local receipt=H.env.WallahiHiveConversionReceipt
 if not receipt or receipt.State=="complete"then return inflight~=nil and not inflight.done end
-if not current(receipt)then return true end
+if not current(receipt)then H.env.WallahiHiveConversionReceipt=nil;return false end
 if not receipt.Platform then receipt.Platform=H.facts().platform end
 if receipt.State~="sent"and receipt.State~="uncertain"and receipt.State~="verified"then return true end
 watch(receipt)
@@ -27601,8 +27602,13 @@ end
 end
 if helpingCommando then
 goTo(Vector3.new(470, 49, 165))
-while not (not commando.Parent or getHumanoid().Health == 0) do
+local helpUntil=os.clock()+90
+while not (not commando.Parent or getHumanoid().Health == 0) and os.clock()<helpUntil do
 RunService.Heartbeat:Wait()
+end
+if commando.Parent and getHumanoid().Health ~= 0 then
+toyUse.time.commando=os.clock()
+return
 end
 local canKillCommando = cfg.combat.killcommando and not mobCooldown(monsterSpawners["Commando Chick"])
 local v130 = nil
