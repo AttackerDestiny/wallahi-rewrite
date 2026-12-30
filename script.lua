@@ -1903,7 +1903,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-114-arceus-full", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-115-arceus-full", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2471,7 +2471,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.114"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.115"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -66781,6 +66781,8 @@ end
 		end,
 	}
 
+	end
+
 	local function v134()
 		if cfg.beesmas.roboparty then
 			doRoboParty()
@@ -67314,8 +67316,6 @@ end
 		elseif shouldConvert() then
 			convertHoney()
 		end
-	end
-
 	end
 
 	autofarmLoop = function()
