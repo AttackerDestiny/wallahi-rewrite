@@ -1232,7 +1232,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-159-present-nil-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-160-firefly-single-worker", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1719,7 +1719,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.159"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.160"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -26206,7 +26206,9 @@ local now = os.clock()
 local seenFireflies = {}
 reportStatus(3)
 local fireflyJob="Fireflies: Found in "..field2.Name
-jobStart(fireflyJob)
+if not jobStart(fireflyJob) then
+return
+end
 setField(field2.Name)
 local nextFireflyAt=0
 while not (not cfg.autofarm.farmfireflies or not ((Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and os.clock() - now < 120)) do
