@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-140-revert-cadence", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-141-runtime-snapshot", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.140"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.141"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -9110,6 +9110,16 @@ else
 state.stopface = nil
 end
 end
+end
+getgenv().WallahiRuntimeSnapshot=function()
+local function count(t)local n=0 for _ in pairs(t)do n+=1 end return n end
+local jobs={}
+for name in pairs(jobState.active)do jobs[#jobs+1]=tostring(name) end
+table.sort(jobs)
+local rows=getgenv().WallahiVisibleControls and getgenv().WallahiVisibleControls.Rows or {}
+return{Threads=count(threads.list),Connections=count(connections.list),ActiveJobs=#jobs,JobNames=jobs,
+Autofarm=threads:Get("Autofarm")~=nil,AutoDig=threads:Get("autodig")~=nil,Face=threads:Get("face")~=nil,
+Stopped=state.stop==true,Break=state.break1==true,CollectionBusy=state.collectionBusy==true,Conversions=state.conversions or 0,VisibleRows=count(rows)}
 end
 getgenv().WallahiGoTo=function(target,label) return goTo(target,label) end
 getgenv().WallahiFindPath=function(from,to,useCannon) return findPath(from,to,useCannon) end
