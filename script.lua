@@ -1462,6 +1462,9 @@ jobState.active[name] = nil
 if logger.log then logger.log("[Log] " .. name .. " - Finished") end
 end
 end
+local function jobAbort(name)
+jobState.active[name] = nil
+end
 local monsterSpawners = {}
 local gameApi = {}
 for _, child in ipairs(workspace.MonsterSpawners:GetChildren()) do
@@ -1883,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-128-job-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-129-conversion-stability", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2370,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.128"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.129"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -26596,10 +26599,12 @@ function api.awaitCycle(receipt)
 if not current(receipt)then return false end
 local sent=receipt.SentAt or H.clock()
 local deadline=math.max(sent+60,(receipt.ServerObservedAt or sent)+15)
+local lostContactAt=nil
 while current(receipt)do
 if not H.active()then return false end
 if receipt.Drained or H.empty()and drained(receipt)then return true end
-if not current(receipt)or receipt.State=="complete"then return false end
+if not current(receipt)then return false end
+if receipt.State=="complete"then return true end
 if receipt.State=="verified"then
 if receipt.FinalRequestedAt or H.clock()>=(receipt.ObservedAt or sent)+300 then
 receipt.VerifiedReleased=true
@@ -26610,7 +26615,13 @@ receipt.ReleasedAt=H.clock()
 api.blocked()
 return current(receipt)and receipt.Drained==true
 end
-if not H.contact(receipt.Platform)or not current(receipt)then return false end
+if not current(receipt)then return false end
+if not H.contact(receipt.Platform)then
+lostContactAt=lostContactAt or H.clock()
+if H.clock()-lostContactAt>=2 then return false end
+else
+lostContactAt=nil
+end
 H.wait()
 if not current(receipt)then return false end
 if receipt.State~="complete"then observe(receipt,H.phase(receipt.Hive))end
@@ -26727,7 +26738,7 @@ reportStatus(2)
 local conversionState,attempted=hiveConversion.step()
 if not attempted or (conversionState~="pending"and conversionState~="making"and conversionState~="ended")then return false end
 jobStart(conversionJob)
-if not hiveConversion.awaitCycle(attempted)then return false end
+if not hiveConversion.awaitCycle(attempted)then jobAbort(conversionJob);return false end
 task.wait(5)
 state.conversions = state.conversions + 1
 end
