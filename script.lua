@@ -1901,7 +1901,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-105-toggle-clean", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-111-grounded-ramp-edge", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2469,7 +2469,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.105"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.111"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -5931,7 +5931,7 @@ do
 				return true
 			end
 
-			if not v72 and not (radius ~= 24 or not (2.2 - (os.time() - timestamp) < magnitude / getHumanoid().WalkSpeed)) then
+			if not v72 and radius == 24 and timestamp and (2.2 - (os.time() - timestamp) < magnitude / getHumanoid().WalkSpeed) then
 				return true
 			end
 
@@ -7722,6 +7722,19 @@ return function(from, to, useCannon, nodes, links, rejected)
                             local barrier=workspace:Raycast(previous+lift,leg,raycastParams)
                             if barrier and barrier.Normal and barrier.Normal.Y<.05 then valid=false;break end
                         end
+                        if valid then
+                            -- The diagonal leg ray can pass above the top edge of a
+                            -- vertical step. Also sweep horizontally at knee/hip
+                            -- heights: a 3-stud cliff reads as a wall, a real ramp
+                            -- reads as an upward normal and stays valid.
+                            local flatLeg=Vector3.new(leg.X,0,leg.Z)
+                            if flatLeg.Magnitude>.05 then
+                                for _,lift in ipairs({-1.0,-0.25})do
+                                    local barrier=workspace:Raycast(previous+Vector3.new(0,lift,0),flatLeg,raycastParams)
+                                    if barrier and barrier.Normal and barrier.Normal.Y<.25 then valid=false;break end
+                                end
+                            end
+                        end
                         if not valid then break end
                         steps[#steps+1]={Position=standing,Label="",Steps=true};previous=standing
                     end
@@ -7775,6 +7788,29 @@ return function(from, to, useCannon, nodes, links, rejected)
                 local step=support and support.Instance==low.Instance and support.Normal and support.Normal.Y>.65
                     and support.Position.Y<=first.Y-2 and support.Position.Y>=first.Y-3.25
                 if not step then clear=false;hit=low end
+            end
+        end
+        if clear and not steps and flat>1.0 and rise>1.8 then
+            -- A straight ray from root height can skim over the top edge of a
+            -- wedge/ramp and admit an approach through its vertical side face.
+            -- Sample the real floor along the horizontal ground path; any
+            -- sudden rise the Humanoid cannot step is not a blank ground edge.
+            local count=math.max(1,math.ceil(flat/2))
+            local prevFloor=nil
+            local roofY=math.max(first.Y,last.Y)+8
+            local depth=roofY-math.min(first.Y,last.Y)+24
+            for s=0,count do
+                local t=s/count
+                local x=first.X+(last.X-first.X)*t
+                local z=first.Z+(last.Z-first.Z)*t
+                local fh=workspace:Raycast(Vector3.new(x,roofY,z),Vector3.new(0,-depth,0),raycastParams)
+                if fh and fh.Position and fh.Normal and fh.Normal.Y>=.5 then
+                    local fy=fh.Position.Y
+                    if prevFloor and fy-prevFloor>1.8 then
+                        clear=false;hit=fh;break
+                    end
+                    prevFloor=fy
+                end
             end
         end
         entry.geometry[a][b]={clear=clear==true,part=hit and hit.Instance,steps=steps==true}
@@ -61512,489 +61548,195 @@ do
 							return
 						end
 						logger.log("Killing Coconut Crab")
-						local now, v131, v132 = os.clock()
 						state.coconuts = 0
-
-						local anyCrab, anyCrabRoot
-						local function scanCoconutCrab()
-							local function consider(k)
-								if not k or not k.Parent then return false end
-								local Target = k:FindFirstChild("Target")
-								local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
-								if not HumanoidRootPart then return false end
-								local crabHumanoid = k:FindFirstChildOfClass("Humanoid")
-								if crabHumanoid and crabHumanoid.Health <= 0 then return false end
-								if not anyCrab then anyCrab = k; anyCrabRoot = HumanoidRootPart end
-								if Target and Target.Value and Target.Value.Name == localPlayer.Name then
-									v131 = k; v132 = HumanoidRootPart
-									return true
-								end
-								return false
-							end
-							for k in pairs(tracked.cococrab) do
-								if consider(k) then return true end
-							end
-							local monsters = workspace:FindFirstChild("Monsters")
-							if monsters then
-								for _, k in ipairs(monsters:GetChildren()) do
-									if type(k.Name) == "string" and string.find(k.Name, "Coconut Crab", 1, true) then
-										if consider(k) then return true end
-									end
-								end
-							end
-							return false
-						end
-						while not v131 and (os.clock() - now < 3 or (debugCrabOnly and state.debugCrabForce and not state.stop)) do
-							scanCoconutCrab()
-							if v131 or anyCrab then break end
-							if debugCrabOnly and (not state.debugCrabForce or state.stop) then break end
-							if not debugCrabOnly and not cfg.combat.killcrab then break end
-							if not RunService.Heartbeat:Wait() then break end
-						end
-						if not v131 and anyCrab then v131 = anyCrab; v132 = anyCrabRoot end
-
-						if not v131 then
-							state.coconutKillBusy = nil
-							state.crabRetryAt = os.clock() + 4
-							return
-						end
-
-						state.stopcollectionBusy = true
-						reportStatus(3)
-
 						local debugCrab = getgenv().WallahiCrabStatus or {}
-						debugCrab.State = "fighting"
+						debugCrab.State = "searching"
 						debugCrab.MinHp = 100
 						debugCrab.Ticks = 0
 						debugCrab.Errors = 0
 						debugCrab.LastError = nil
 						debugCrab.MinDist = 999
-						debugCrab.Evades = 0
-						debugCrab.Jumps = 0
-						debugCrab.CoconutPhases = 0
-						debugCrab.TokenChases = 0
-						debugCrab.Hits = {}
-						debugCrab.Hist = {}
 						getgenv().WallahiCrabStatus = debugCrab
 
-						local field=workspace.FlowerZones["Coconut Field"]
-						local fieldY=field.Position.Y
-						local fx,fz=field.Position.X,field.Position.Z
-						local corners={
-							Vector3.new(fx-46,fieldY,fz-31),
-							Vector3.new(fx+46,fieldY,fz-31),
-							Vector3.new(fx+46,fieldY,fz+31),
-							Vector3.new(fx-46,fieldY,fz+31),
-						}
-						local evadeDirs={}
-						for i=0,15 do
-							local a=i*math.pi/8
-							evadeDirs[#evadeDirs+1]={x=math.cos(a),z=math.sin(a)}
-						end
-						local fieldMinX,fieldMaxX=fx-54,fx+52
-						-- stay on the far south lip of the field, opposite the crab's back wall
-						local fieldMinZ,fieldMaxZ=fz-36,fz-33.5
-						local v133=nil
-						local target2=nil
-						local crabMoveAt=0
-						local nextCrabPosAt=0
-						local nextCrabItemAt=0
-						local nextFightJump=0
-						local nextJukeAt=0
-						local jukeX,jukeZ=nil,nil
-						local strafeSign=1
-						local nextStrafeFlip=0
-						local lastTickHp=100
-						local lastCx=nil
-						local crabMoveUntil=0
-						local lastCrabY=nil
-						local lastCrabJumpAt=0
-						local coconutUntil=0
-						local evading=false
-						local evadeCorner=nil
-						local evadeIdx=nil
-						local evadeDir=1
-						local nextEvadeMove=0
-						local gliderScript,gliderChar,gliderPress
-						local function fightGliderPress(character)
-							local ps=localPlayer and localPlayer:FindFirstChild("PlayerScripts")
-							local script=ps and ps:FindFirstChild("Controls")
-							if script~=gliderScript or character~=gliderChar then
-								gliderScript,gliderChar,gliderPress=script,character,nil
-								if script then
-									local ok,v=pcall(function() return getsenv(script).onJumpRequest end)
-									if ok and type(v)=="function" then gliderPress=v end
+						-- Atlas Coconut Crab fight: wait for the crab whose Target is this player.
+						local waitStarted = os.clock()
+						local crabTarget, crabRoot
+						while not crabTarget do
+							local function considerCrab(k)
+								if not k or not k.Parent then return false end
+								local Target = k:FindFirstChild("Target")
+								local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
+								local crabHumanoid = k:FindFirstChildOfClass("Humanoid")
+								if HumanoidRootPart and Target and Target.Value and Target.Value.Name == localPlayer.Name and (not crabHumanoid or crabHumanoid.Health > 0) then
+									crabTarget, crabRoot = k, HumanoidRootPart
+									return true
+								end
+								return false
+							end
+							for k in pairs(tracked.cococrab) do
+								if considerCrab(k) then break end
+							end
+							if not crabTarget then
+								local monsters = workspace:FindFirstChild("Monsters")
+								if monsters then
+									for _, k in ipairs(monsters:GetChildren()) do
+										if type(k.Name) == "string" and string.find(k.Name, "Coconut Crab", 1, true) and considerCrab(k) then break end
+									end
 								end
 							end
-							return gliderPress
+							if crabTarget then break end
+							if state.stop or getHumanoid().Health == 0 then
+								state.coconutKillBusy = nil
+								state.stopcollectionBusy = nil
+								debugCrab.State = "stopped"
+								return
+							end
+							if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) then
+								state.coconutKillBusy = nil
+								state.stopcollectionBusy = nil
+								debugCrab.State = debugCrabOnly and "debug-off" or "stopped"
+								return
+							end
+							if not debugCrabOnly and os.clock() - waitStarted >= 5 then
+								state.coconutKillBusy = nil
+								state.crabRetryAt = os.clock() + 30
+								state.stopcollectionBusy = nil
+								debugCrab.State = "no-target"
+								return
+							end
+							if not RunService.Heartbeat:Wait() then
+								state.coconutKillBusy = nil
+								state.stopcollectionBusy = nil
+								return
+							end
 						end
-						local nextGliderPress=0
-						local airSince=nil
-						local glideOpenedAt=nil
-						local gliderUsedThisJump=false
-						while not (not v131.Parent or getHumanoid().Health == 0 or (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab)) do
+
+						state.stopcollectionBusy = true
+						reportStatus(3)
+						debugCrab.State = "fighting"
+
+						-- Atlas walk fight: avoid the crab body, its coconut blast circles, its
+						-- claw columns (±30 studs) and, unless it is at its home destination,
+						-- the vertical lanes (±40 studs) it jumps through.
+						local crabHome = Vector3.new(-260, 68.470794677734375, 420)
+						local atHome = false
+						local destConn
+
+						do
+							local destValue = crabTarget:FindFirstChild("Destination")
+							if destValue then
+								destConn = destValue:GetPropertyChangedSignal("Value"):Connect(function()
+									atHome = destValue.Value == crabHome
+								end)
+							end
+						end
+
+						local fightOptions = {
+							nowait = true,
+							ignoremask = true,
+							ignoremats = true,
+							ignoreconvert = true,
+							ignoresprinklers = true,
+							ignoreavoidmobs = true,
+							ignorestatus = true
+						}
+
+						while crabTarget.Parent and getHumanoid().Health > 0 and not state.stop do
 							local frameDt = RunService.Heartbeat:Wait()
-							local testDelay=tonumber(getgenv().WallahiFightTestDelay)
-							if testDelay and testDelay>0 then task.wait(testDelay) end
-							if not frameDt then
+							if not frameDt then break end
+							local testDelay = tonumber(getgenv().WallahiFightTestDelay)
+							if testDelay and testDelay > 0 then task.wait(testDelay) end
+							if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) then
 								break
 							end
-
-							local liveHum=getHumanoid()
-							local liveRoot=getRootPart()
-							local hp=liveHum.Health
-							if hp<debugCrab.MinHp then debugCrab.MinHp=hp end
-							debugCrab.Hp=hp
-							debugCrab.Ticks=(debugCrab.Ticks or 0)+1
-							local crabHum=v131:FindFirstChildOfClass("Humanoid")
-							debugCrab.CrabHp=crabHum and crabHum.Health or 0
-							if hp<lastTickHp-2 and #(debugCrab.Hits or {})<12 then
-								local info={hp=hp,dmg=lastTickHp-hp,x=liveRoot.Position.X,y=liveRoot.Position.Y,z=liveRoot.Position.Z,parts={}}
-								local okp,list=pcall(function() return workspace:GetPartBoundsInRadius(liveRoot.Position,24) end)
-								if okp and list then
-									for _,p in ipairs(list) do
-										if not p:IsDescendantOf(liveRoot.Parent) and p.Name~="Floor" and not string.match(p.Name,"^FP") and p.Name~="Coconut Field" then
-											local d=(p.Position-liveRoot.Position).Magnitude
-											if d<24 then
-												info.parts[#info.parts+1]=string.format("%s/%s/sz%.0f/d%.0f",p.Name,p.ClassName,p.Size.X,d)
-												if #info.parts>=14 then break end
-											end
-										end
-									end
-								end
-								if debugCrab.Hits then debugCrab.Hits[#debugCrab.Hits+1]=info end
-							end
-							lastTickHp=hp
-							local crabPos=v132 and v132.Parent and v132.Position or nil
-							if crabPos then
-								local nowT=os.clock()
-								if lastCx and math.abs(crabPos.X-lastCx)>.05 then crabMoveUntil=nowT+.55 end
-								lastCx=crabPos.X
-								local ddx,ddz=crabPos.X-liveRoot.Position.X,crabPos.Z-liveRoot.Position.Z
-								local dd=math.sqrt(ddx*ddx+ddz*ddz)
-								if dd<debugCrab.MinDist then debugCrab.MinDist=dd end
-								debugCrab.Dist=dd
-								-- Atlas alternates claw combos with a jumping coconut barrage; predict the phase change from the crab's jump.
-								local crabHumNow=v131:FindFirstChildOfClass("Humanoid")
-								local cs=crabHumNow and crabHumNow:GetState()or nil
-								local airborne=cs==Enum.HumanoidStateType.Jumping or cs==Enum.HumanoidStateType.Freefall
-								if lastCrabY and ((crabPos.Y-lastCrabY)>.55 or (airborne and (crabPos.Y-lastCrabY)>.12)) and nowT-lastCrabJumpAt>.45 then
-									lastCrabJumpAt=nowT
-									coconutUntil=nowT+7.5
-									strafeSign=-strafeSign
-									nextJukeAt=0
-									jukeX=nil
-									debugCrab.CoconutPhases=(debugCrab.CoconutPhases or 0)+1
-								end
-								lastCrabY=crabPos.Y
-							end
-							if not debugCrabOnly and hp>0 and hp<=liveHum.MaxHealth*.4 then
-								local gate=workspace.Gates and workspace.Gates:FindFirstChild("Coconut Gate")
-								local door=gate and gate:FindFirstChild("Door")
-								local trapped=door~=nil and door.CanCollide and true or false
-								if not trapped then
-									state.coconutKillBusy=nil
-									state.stopcollectionBusy=nil
-									debugCrab.State="leaving-low-health"
-									local lc=localPlayer.Character
-									if lc and (lc:FindFirstChild("Glider") or getRootPart():FindFirstChild("SteeringVelocity")) then
-										local press=fightGliderPress(lc)
-										if press then pcall(press) end
-									end
-									pcall(goTo,workspace.FlowerZones["Pineapple Patch"].Position,"Leaving Coconut Crab at low health")
-									state.crabRetryAt=os.clock()+15
-									return
-								end
-							end
 							local ok2, result = pcall(function()
-								goToField()
-								if os.clock()>=nextCrabItemAt then
-									nextCrabItemAt=os.clock()+.15
-									-- Coconut Crab never uses Stinger, Oil or Coconut.
-									useItems({ Skip = true, NoStinger = true, NoOil = true })
-								end
-								local liveChar=localPlayer.Character
-								local now=os.clock()
-								local st=liveHum:GetState()
-								local glidingNow=(getgenv().WallahiCrabGlider==true) and (liveChar:FindFirstChild("Glider")~=nil or liveRoot:FindFirstChild("SteeringVelocity")~=nil)
-								local grounded=(liveHum.FloorMaterial~=Enum.Material.Air) and st~=Enum.HumanoidStateType.Freefall and st~=Enum.HumanoidStateType.Jumping
-								if liveHum.FloorMaterial==Enum.Material.Air then airSince=airSince or now else airSince=nil end
-								if glidingNow then
-									debugCrab.GliderActive=true
-									if not glideOpenedAt then glideOpenedAt=now end
-									if now>=nextGliderPress and now-glideOpenedAt>=2.4 then
-										nextGliderPress=now+.35
-										local press=fightGliderPress(liveChar)
-										if press then pcall(press); debugCrab.GliderCloses=(debugCrab.GliderCloses or 0)+1 end
-										glideOpenedAt=nil
-										gliderUsedThisJump=true
-									end
-								else
-									debugCrab.GliderActive=false
-									if getgenv().WallahiCrabGlider==true and not grounded and st==Enum.HumanoidStateType.Freefall and airSince and now-airSince>=.18 and now>=nextGliderPress and not gliderUsedThisJump then
-										local press=fightGliderPress(liveChar)
-										if press then
-											pcall(press)
-											nextGliderPress=now+.4
-											glideOpenedAt=now
-											gliderUsedThisJump=true
-											debugCrab.GliderOpens=(debugCrab.GliderOpens or 0)+1
-										end
-									elseif (getgenv().WallahiCrabGlider==true) and grounded and now>=nextFightJump and st==Enum.HumanoidStateType.Running then
-										nextFightJump=now+.6
-										gliderUsedThisJump=false
-										liveHum.Jump=true
-										debugCrab.Jumps=(debugCrab.Jumps or 0)+1
-									end
-								end
-								debugCrab.CrabBehavior=v131:FindFirstChild("Behavior") and tostring(v131.Behavior.Value) or nil
-								debugCrab.CrabCommand=v131:FindFirstChild("Command") and tostring(v131.Command.Value) or nil
-								local crabDist=crabPos and Vector3.new(crabPos.X-liveRoot.Position.X,0,crabPos.Z-liveRoot.Position.Z).Magnitude or 999
-								local disks={}
-								local warnMin=999
+								local crabPos = crabRoot.Position
+								local avoid = {
+									[crabRoot] = 40
+								}
 								for k in pairs(tracked.crabcoconuts) do
-									local dp=nil
-									if type(k)=="table" and k.Position then
-										dp=k.Position
-									elseif typeof(k)=="Instance" and k.Parent and k:IsA("BasePart") then
-										dp=k.Position
-									end
-									if dp then
-										disks[#disks+1]=dp
-										local ddx,ddz=dp.X-liveRoot.Position.X,dp.Z-liveRoot.Position.Z
-										local wd=math.sqrt(ddx*ddx+ddz*ddz)
-										if wd<warnMin then warnMin=wd end
+									avoid[k] = 24
+								end
+								for i = 1, 5 do
+									avoid[crabPos + Vector3.new(30 * i, 0, 0)] = 30
+									avoid[crabPos + Vector3.new(30 * -i, 0, 0)] = 30
+								end
+								if not atHome then
+									for i = 1, 4 do
+										avoid[crabPos + Vector3.new(0, 0, 40 * i)] = 40
+										avoid[crabPos + Vector3.new(0, 0, 40 * -i)] = 40
 									end
 								end
-								debugCrab.WarnCount=#disks
-								debugCrab.WarnMin=warnMin
-								debugCrab.WarnSize=20
-								if debugCrab.Hist then
-									if #debugCrab.Hist>=160 then table.remove(debugCrab.Hist,1) end
-									debugCrab.Hist[#debugCrab.Hist+1]=string.format('%.1f hp=%.0f cd=%.0f wm=%.0f wc=%d x=%.0f y=%.1f z=%.0f ex=%.0f ez=%.0f cx=%.0f cz=%.0f sg=%d',os.clock(),hp,crabDist,warnMin,#disks,liveRoot.Position.X,liveRoot.Position.Y,liveRoot.Position.Z,jukeX or -999,jukeZ or -999,crabPos and crabPos.X or -999,crabPos and crabPos.Z or -999,strafeSign)
+								local coconutCrab = combat.stingers and combat.wlstingers and combat.wlstingers["Coconut Crab"]
+								local coconutCrab2 = combat.starsaw and combat.wlstarsaw and combat.wlstarsaw["Coconut Crab"]
+								if coconutCrab or coconutCrab2 or combat.craboil then
+									useItems({
+										Skip = true,
+										Stingers = coconutCrab,
+										Starsaw = coconutCrab2,
+										Oil = combat.craboil
+									})
 								end
-								local low=hp<=liveHum.MaxHealth*.72
-								if low and not evading then
-									evading=true
-									debugCrab.Evades=(debugCrab.Evades or 0)+1
-								end
-								if evading and hp>=liveHum.MaxHealth*.95 then
-									evading=false
-									v133=nil
-									target2=nil
-									crabMoveAt=0
-								end
-								local here=liveRoot.Position
-								local urgent=warnMin<31
-								local diskEmergency=warnMin<28
-								local zMin,zMax=fieldMinZ,(urgent and (fz+6) or fieldMaxZ)
-								-- find the nearest safe token while avoiding active blast disks and the crab's claw column
-								local tokenPos=nil
-								if tracked and tracked.tokens and not urgent and os.clock()>=coconutUntil and hp>liveHum.MaxHealth*.72 then
-									local best=52
-									local movingCrab=os.clock()<crabMoveUntil
-									for token in pairs(tracked.tokens) do
-										if typeof(token)=="Instance" and token.Parent then
-											local tp=token.Position
-											local td=math.sqrt((tp.X-here.X)^2+(tp.Z-here.Z)^2)
-											if td<best then
-												local safe=true
-												if crabPos and not movingCrab and math.abs(tp.X-crabPos.X)<34 then safe=false end
-												if crabPos and math.sqrt((tp.X-crabPos.X)^2+(tp.Z-crabPos.Z)^2)<48 then safe=false end
-												if safe then
-													for i=1,#disks do local dp=disks[i];if math.sqrt((tp.X-dp.X)^2+(tp.Z-dp.Z)^2)<27 then safe=false;break end end
-												end
-												if safe then best=td;tokenPos=tp end
-											end
-										end
-									end
-									if tokenPos then debugCrab.TokenChases=(debugCrab.TokenChases or 0)+1 end
-								end
-								local function wallMargin(px,pz)
-									return math.min(px-fieldMinX,fieldMaxX-px,pz-zMin,zMax-pz)
-								end
-								local function threatScore(px,pz)
-									local cd=999
-									if crabPos then
-										local ddx,ddz=px-crabPos.X,pz-crabPos.Z
-										cd=math.sqrt(ddx*ddx+ddz*ddz)
-									end
-									local diskMin=999
-									for i=1,#disks do
-										local p=disks[i]
-										local ddx,ddz=px-p.X,pz-p.Z
-										local d=math.sqrt(ddx*ddx+ddz*ddz)
-										if d<diskMin then diskMin=d end
-									end
-									local wm=math.min(px-fieldMinX,fieldMaxX-px,pz-zMin,zMax-pz)
-									local score=math.min(diskMin,60)+math.min(16,math.max(0,wm))*1.2
-									-- falling coconut blast circles (WarningDisk radius ~= 22)
-									if diskMin<28 then
-										score=score-(28-diskMin)*24
-									end
-									-- hard crab body clearance; move away from the body
-									if cd<55 then
-										score=score-(55-cd)*24
-									end
-									-- never stand in the crab's claw column while it is locked in place and jabbing
-									if crabPos then
-										local lowHp=hp<=liveHum.MaxHealth*.78
-										local hereX=liveRoot.Position.X
-										local sideWidth=(hereX<crabPos.X) and (crabPos.X-fieldMinX) or (fieldMaxX-crabPos.X)
-										local moving=os.clock()<crabMoveUntil and (not lowHp or sideWidth<34)
-										local colRadius=moving and 10 or (lowHp and 34 or 27)
-										local colWeight=moving and 4 or (lowHp and 46 or 34)
-										if diskEmergency then colWeight=colWeight*.12 end
-										local col=math.abs(px-crabPos.X)
-										if col<colRadius then
-											score=score-(colRadius-col)*colWeight
-										end
-									end
-									return score
-								end
-								if os.clock()>=nextJukeAt or jukeX==nil or urgent then
-									local fastGlide=liveRoot:FindFirstChild("SteeringVelocity")~=nil
-									nextJukeAt=os.clock()+(urgent and .08 or ((fastGlide and .10) or (.22+math.random()*.12)))
-									local atEast=here.X>=fieldMaxX-7
-									local atWest=here.X<=fieldMinX+7
-									if (strafeSign>0 and atEast) or (strafeSign<0 and atWest) then
-										strafeSign=-strafeSign
-									end
-									local bestX,bestZ,bestScore=nil,nil,-math.huge
-									local function considerDir(dx,dz,len,tangentBoost)
-										local cx=math.clamp(here.X+dx*len,fieldMinX,fieldMaxX)
-										local cz=math.clamp(here.Z+dz*len,zMin,zMax)
-										local sc=threatScore(cx,cz)+tangentBoost+math.random()*1.2
-										-- Penalise any candidate whose straight travel path crosses a blast disk or (while the crab is locked) its claw column.
-										local ax,az=here.X,here.Z
-										local wdx,wdz=cx-ax,cz-az
-										local seg2=wdx*wdx+wdz*wdz
-										local function segDist(px,pz)
-											local tt=seg2>.0001 and math.clamp(((px-ax)*wdx+(pz-az)*wdz)/seg2,0,1)or 0
-											local qx,qz=ax+wdx*tt,az+wdz*tt
-											return math.sqrt((px-qx)^2+(pz-qz)^2)
-										end
-										local unsafe=false
-										for i=1,#disks do
-											local dp=disks[i]
-											if segDist(dp.X,dp.Z)<22 then unsafe=true;break end
-										end
-										if not unsafe and crabPos and not diskEmergency and os.clock()>=crabMoveUntil then
-											local colR=(hp<=liveHum.MaxHealth*.78)and 30 or 25
-											if math.min(ax,cx)<crabPos.X+colR and math.max(ax,cx)>crabPos.X-colR then unsafe=true end
-										end
-										if unsafe then sc=sc-600 end
-										if os.clock()<coconutUntil then sc=sc+math.random()*2 end
-										if tokenPos and not urgent then
-											local td=math.sqrt((cx-tokenPos.X)^2+(cz-tokenPos.Z)^2)
-											if td<44 then sc=sc+(44-td)*0.65 end
-										end
-										if sc>bestScore then bestScore=sc;bestX=cx;bestZ=cz end
-									end
-									-- strafe tangentially around the crab: claws lock onto a radial line and miss a moving target
-									if crabPos then
-										local rx,rz=here.X-crabPos.X,here.Z-crabPos.Z
-										local rm=math.sqrt(rx*rx+rz*rz)
-										if rm<.1 then rx,rz,rm=1,0,1 end
-										local txv,tzv=-rz/rm*strafeSign,rx/rm*strafeSign
-										for i=-5,5 do
-											local a=i*0.20
-											local ca,sa=math.cos(a),math.sin(a)
-											local dx=txv*ca-tzv*sa
-											local dz=txv*sa+tzv*ca
-											considerDir(dx,dz,30,18*math.cos(a))
-										end
-										-- direct retreat when the crab is inside hard clearance
-										if rm<48 then
-											considerDir(rx/rm,rz/rm,34,0)
-										end
-									end
-									if os.clock()<coconutUntil and not urgent then
-										local cornerX=(crabPos and crabPos.X<=fx)and(fieldMaxX-4)or(fieldMinX+4)
-										local tx,tz=cornerX-here.X,(fieldMaxZ-1)-here.Z
-										local tm=math.sqrt(tx*tx+tz*tz)
-										if tm>1 then considerDir(tx/tm,tz/tm,math.min(32,tm),14) end
-									end
-									if tokenPos and not urgent then
-										local tx,tz=tokenPos.X-here.X,tokenPos.Z-here.Z
-										local tm=math.sqrt(tx*tx+tz*tz)
-										if tm>1 then considerDir(tx/tm,tz/tm,math.min(30,tm),10) end
-									end
-									for i=1,math.min(#disks,4) do
-										local p=disks[i]
-										local ax,az=here.X-p.X,here.Z-p.Z
-										local am=math.sqrt(ax*ax+az*az)
-										if am<.1 then ax,az,am=1,0,1 end
-										considerDir(ax/am,az/am,32,0)
-									end
-									for _,dir in ipairs(evadeDirs) do
-										considerDir(dir.x,dir.z,28,0)
-									end
-									if bestX then jukeX,jukeZ=bestX,bestZ end
-								end
-								if jukeX then
-									liveHum:MoveTo(Vector3.new(jukeX,fieldY,jukeZ))
-									debugCrab.EvadeX=jukeX
-									debugCrab.EvadeZ=jukeZ
-									v133=Vector3.new(jukeX,fieldY,jukeZ)
-									crabMoveAt=os.clock()
-									target2=nil
-								end
-								return
+								fightOptions.avoid = avoid
+								farmStep(fightOptions)
 							end)
-
 							if not ok2 and result ~= "return" then
-								task.wait()
-								debugCrab.Errors=(debugCrab.Errors or 0)+1
-								debugCrab.LastError=tostring(result)
-								if debugCrab.Errors<=5 then logger.warn(result) end
+								debugCrab.Errors = (debugCrab.Errors or 0) + 1
+								debugCrab.LastError = tostring(result)
+								if debugCrab.Errors <= 5 then logger.warn(result) end
 							end
+							local hp = getHumanoid().Health
+							if hp < debugCrab.MinHp then debugCrab.MinHp = hp end
+							debugCrab.Hp = hp
+							local crabHum = crabTarget:FindFirstChildOfClass("Humanoid")
+							debugCrab.CrabHp = crabHum and crabHum.Health or 0
+							debugCrab.Ticks = (debugCrab.Ticks or 0) + 1
+							debugCrab.AtHome = atHome
 						end
+						if destConn then pcall(function() destConn:Disconnect() end) end
 
-						if debugCrabOnly and not state.debugCrabForce then
+						if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) or state.stop then
 							state.coconutKillBusy = nil
 							state.stopcollectionBusy = nil
-							debugCrab.State = "debug-off"
+							debugCrab.State = debugCrabOnly and "debug-off" or "stopped"
 							return
 						end
-						if not debugCrabOnly and not cfg.combat.killcrab then
-							state.coconutKillBusy = nil
-							state.stopcollectionBusy = nil
-							debugCrab.State = "stopped"
-							return
-						end
-
-						local endChar=localPlayer.Character
-						if endChar and (endChar:FindFirstChild("Glider") or getRootPart():FindFirstChild("SteeringVelocity")) then
-							local press=fightGliderPress(endChar)
-							if press then pcall(press) end
-						end
-						debugCrab.State="after-fight"
-						debugCrab.CrabPresent=v131.Parent~=nil and true or false
 						if getHumanoid().Health == 0 then
 							state.coconutKillBusy = nil
 							state.stopcollectionBusy = nil
 							state.crabRetryAt = os.clock() + 5
+							debugCrab.State = "died"
 							return
 						end
 					end
 
-					local now = os.clock()
-					local stats = discord.stats
-					stats["Total Boss Kills"] = stats["Total Boss Kills"] + 1
+					debugCrab.State = "after-fight"
 
-					while os.clock() - now < 40 do
-						if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) then
-							break
-						end
-						if not RunService.Heartbeat:Wait() then
-							break
-						end
-						goToField()
-						farmStep({ loot = true })
-					end
+						local stats = discord.stats
+						stats["Total Boss Kills"] = stats["Total Boss Kills"] + 1
 
-					state.stopcollectionBusy = nil
+						local lootOptions = {
+							loot = true,
+							loot2 = true,
+							ignoreprio = true,
+							ignoreflower = true,
+							ignoremask = true,
+							ignoremats = true,
+							ignoreconvert = true,
+							ignorestatus = true
+						}
+						local lootStarted = os.clock()
+						while os.clock() - lootStarted < 40 do
+							if state.stop or getHumanoid().Health == 0 then break end
+							if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) then break end
+							if not RunService.Heartbeat:Wait() then break end
+							local ok3, result3 = pcall(farmStep, lootOptions)
+							if not ok3 and result3 ~= "return" then
+								debugCrab.Errors = (debugCrab.Errors or 0) + 1
+							end
+						end
+
+						state.stopcollectionBusy = nil
 				end
 				state.coconutKillBusy = nil
 				local dbg=getgenv().WallahiCrabStatus
