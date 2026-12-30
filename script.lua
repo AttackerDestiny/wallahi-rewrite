@@ -1257,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-165-feature-loop-independence", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-166-planter-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.165"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.166"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8493,6 +8493,15 @@ local rows=getgenv().WallahiVisibleControls and getgenv().WallahiVisibleControls
 return{Threads=count(threads.list),Connections=count(connections.list),ActiveJobs=#jobs,JobNames=jobs,
 Autofarm=threads:Get("Autofarm")~=nil,AutoDig=threads:Get("autodig")~=nil,Face=threads:Get("face")~=nil,
 Stopped=state.stop==true,Break=state.break1==true,CollectionBusy=state.collectionBusy==true,Conversions=state.conversions or 0,VisibleRows=count(rows),MemoryKB=math.floor(collectgarbage("count"))}
+end
+getgenv().WallahiPlanterDebug=function()
+local trackedList={}
+for _,p in ipairs(tracked.planters or {}) do
+trackedList[#trackedList+1]={name=p.name,field=p.field,percent=p.percent and p.percent.Value}
+end
+local inv={}
+for k,v in pairs(inventory.planters or {}) do inv[k]=v end
+return {Tracked=trackedList,Inventory=inv,Enabled=cfg.planters.enabled,Method=cfg.planters.method,Nectar=cfg.planters.nectar,Data=planterInfo.data and #planterInfo.data or -1}
 end
 getgenv().WallahiGoTo=function(target,label) return goTo(target,label) end
 getgenv().WallahiFindPath=function(from,to,useCannon) return findPath(from,to,useCannon) end
