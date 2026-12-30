@@ -1248,7 +1248,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-162-treat-shop-eggs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-163-autoquest-independent", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1735,7 +1735,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.162"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.163"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -27343,6 +27343,16 @@ v127 = function()
 local combat = cfg.combat
 local bees = state.bees
 local debugCrabOnly = state.debugCrabForce == true
+if not debugCrabOnly and not cfg.autofarm.enabled then
+if cfg.autoquest.enabled then
+local aqNow = os.clock()
+if aqNow >= (state.nextAutoQuestAt or 0) then
+state.nextAutoQuestAt = aqNow + 1
+v129({ blooms = cfg.autofarm.farmblooms })
+end
+end
+return
+end
 if not debugCrabOnly and shouldConvert() then convertHoney();return end
 if not debugCrabOnly then
 if cfg.stickbug.enabled then
@@ -32781,7 +32791,7 @@ end
 end
 state.restartAutofarm = function()
 if not state or state.stop then return end
-if not (cfg.autofarm.enabled or state.debugCrabForce) then return end
+if not (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) then return end
 state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
@@ -32792,7 +32802,7 @@ local dbg = getgenv().WallahiCrabStatus
 if dbg then dbg.State = "restarting" end
 threads:Cancel("Autofarm")
 stopMovement()
-if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
 state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
 end
@@ -32802,7 +32812,11 @@ if not state or state.stop then return end
 if text == "Autofarm" or text == "Stop Everything" or key == "debugautokillcrab" then return end
 if type(source) == "string" and (source == "misc" or source == "antilag" or source == "detected" or source == "webhook") then return end
 if not threads:Get("Autofarm") then return end
-if not (cfg.autofarm.enabled or state.debugCrabForce) then return end
+if not (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) then
+threads:Cancel("Autofarm")
+stopMovement()
+return
+end
 state.restartAutofarm()
 end
 end
@@ -32897,7 +32911,7 @@ state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
 state.crabRetryAt = nil
-if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
 threads:Add("Autofarm", autofarmLoop)
 end
 end
@@ -32953,7 +32967,7 @@ state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
 state.crabRetryAt = nil
-if (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
 threads:Add("Autofarm", autofarmLoop)
 end
 end
@@ -33101,7 +33115,7 @@ state.crabRetryAt = nil
 if n and not state.stop and not threads:Get("Autofarm") then
 state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
-elseif not n and threads:Get("Autofarm") and not state.debugCrabForce then
+elseif not n and threads:Get("Autofarm") and not state.debugCrabForce and not cfg.autoquest.enabled then
 threads:Cancel("Autofarm")
 stopMovement()
 end
@@ -33657,7 +33671,15 @@ local questSettingsFolder = quests.AddFolder("Quest Settings", true)
 local mainQuestFolder = quests.AddFolder("Main Quest Toggles")
 local repeatQuestFolder = quests.AddFolder("Repeatable Quest Toggles")
 local feedFolder = quests.AddFolder("Feed Settings", true)
-Quests.AddSwitch("Auto Quest", nil, "autoquest", "enabled")
+Quests.AddSwitch("Auto Quest", function(n)
+if n and not state.stop and not threads:Get("Autofarm") then
+state.break1 = nil
+threads:Add("Autofarm", autofarmLoop)
+elseif not n and threads:Get("Autofarm") and not cfg.autofarm.enabled and not state.debugCrabForce then
+threads:Cancel("Autofarm")
+stopMovement()
+end
+end, "autoquest", "enabled")
 local questNpcs = {
 "Bee Bear",
 "Black Bear",
@@ -35060,7 +35082,7 @@ stopMovement()
 state.coconutKillBusy=nil
 state.stopcollectionBusy=nil
 state.stopface=nil
-if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm")then
+if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm")then
 threads:Add("Autofarm",autofarmLoop)
 end
 end
@@ -35304,7 +35326,7 @@ end
 else
 threads:Cancel("Autofarm")
 stopMovement()
-if not state.stop and cfg.autofarm.enabled then
+if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled) then
 threads:Add("Autofarm", autofarmLoop)
 end
 end
