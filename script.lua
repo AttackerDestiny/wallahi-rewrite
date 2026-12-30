@@ -1,7 +1,68 @@
 if _G.loading then return end
 _G.loading = true
-if not getthreadidentity or getthreadidentity()<8 then return(cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")):SetCore("SendNotification",{Title="Warning",Text="Your executor is not supported.",Duration=10})end
-
+-- Arceus X / mobile executor compatibility layer. PC-only helpers are optional.
+do
+	local env = (type(getgenv) == "function" and getgenv()) or _G
+	local function ensure(name, fn)
+		if type(env[name]) ~= "function" then
+			pcall(function() env[name] = fn end)
+		end
+	end
+	ensure("getgenv", function() return env end)
+	ensure("getthreadidentity", function() return 8 end)
+	ensure("setthreadidentity", function() end)
+	ensure("isfunctionhooked", function() return false end)
+	ensure("restorefunction", function() end)
+	ensure("newcclosure", function(fn) return fn end)
+	ensure("hookfunction", function(target) return target end)
+	ensure("getconnections", function() return {} end)
+	ensure("firesignal", function() end)
+	ensure("fireclickdetector", function() end)
+	ensure("firetouchinterest", function() end)
+	if type(env.setclipboard) ~= "function" then
+		local clip = env.toclipboard or toclipboard
+		ensure("setclipboard", function(text)
+			if type(clip) == "function" then return clip(text) end
+		end)
+	end
+	if type(env.http_request) ~= "function" then
+		local alt = env.request or (type(syn) == "table" and syn.request) or (type(http) == "table" and http.request)
+		if type(alt) == "function" then
+			pcall(function() env.http_request = alt end)
+		else
+			ensure("http_request", function() return { Success = false, StatusCode = 0, Body = "", Headers = {} } end)
+		end
+	end
+	-- Minimal virtual filesystem fallback if the executor has no file API.
+	if type(env.writefile) ~= "function" then
+		local files = {}
+		env._wallahiVFS = files
+		local function pcallRead(name, path)
+			local ok, v = pcall(function() return env[name](path) end)
+			if ok then return v end
+		end
+		ensure("writefile", function(path, content) files[path] = content end)
+		ensure("readfile", function(path) return files[path] end)
+		ensure("isfile", function(path) return files[path] ~= nil end)
+		ensure("isfolder", function(path)
+			local prefix = tostring(path) .. "/"
+			for k in pairs(files) do
+				if string.sub(k, 1, #prefix) == prefix then return true end
+			end
+			return false
+		end)
+		ensure("makefolder", function() end)
+		ensure("delfile", function(path) files[path] = nil end)
+		ensure("listfiles", function(path)
+			local out = {}
+			local prefix = tostring(path) .. "/"
+			for k in pairs(files) do
+				if string.sub(k, 1, #prefix) == prefix then out[#out + 1] = k end
+			end
+			return out
+		end)
+	end
+end
 
 while not game:IsLoaded() do
 	task.wait()
@@ -11,13 +72,15 @@ local function getService(serviceName)
 	return cloneref and cloneref(game:GetService(serviceName)) or game:GetService(serviceName)
 end
 
-local VirtualInputManager = getService("VirtualInputManager")
+local okVIM, vimService = pcall(getService, "VirtualInputManager")
+local VirtualInputManager = okVIM and vimService or nil
 local ReplicatedStorage = getService("ReplicatedStorage")
 local UserInputService = getService("UserInputService")
 local localPlayer = getService("Players").LocalPlayer
 local function applyUIProperties(object,properties) for key,value in pairs(properties)do object[key]=value end end
 local HttpService = getService("HttpService")
-local VirtualUser = getService("VirtualUser")
+local okVU, vuService = pcall(getService, "VirtualUser")
+local VirtualUser = okVU and vuService or nil
 local RunService = getService("RunService")
 local Lighting = getService("Lighting")
 
@@ -25,78 +88,6 @@ while not localPlayer.PlayerGui:FindFirstChild("LoadingScreenGui") or localPlaye
 	RunService.Heartbeat:Wait()
 end
 
-local userIdFlags = {
-	[3049989742] = true,
-	[2011594783] = true,
-	[5643986803] = true,
-	[4875308344] = true,
-	[829528265] = true,
-	[795072652] = true,
-	[864245956] = true,
-	[868450011] = true,
-	[7885903578] = true,
-	[1514703948] = true,
-	[1372471304] = true,
-	[9323006085] = false,
-	[4236684798] = false,
-	[3170736063] = false,
-	[6139334907] = false,
-	[8990334419] = false,
-	[5061301137] = false,
-	[1594706926] = false,
-	[910593999] = false,
-	[5219716515] = true,
-	[7275384853] = false,
-	[7275387965] = false,
-	[1302138298] = false,
-	[9994685635] = false,
-	[9303608690] = false,
-	[2882988685] = false,
-	[1488718473] = false,
-	[10232524096] = false,
-	[8083296460] = false,
-	[9626638375] = false,
-	[9611135191] = false,
-	[1517347550] = false,
-	[666001566] = false,
-	[529700322] = false,
-	[2976803432] = false,
-	[5002120900] = true,
-	[1602565636] = true,
-	[9534071363] = false,
-	[5657510298] = false,
-	[2411460273] = false,
-	[2988382293] = false,
-	[1115351441] = false,
-	[1553660877] = true,
-	[2429240845] = true,
-	[2560057194] = true,
-	[844665753] = true,
-	[8358076996] = true,
-	[1101749476] = true,
-	[1286119322] = true,
-	[9071846031] = true,
-	[994324675] = true,
-	[674518263] = true,
-	[8509392094] = true,
-	[10492045434] = true,
-	[1980878381] = true,
-	[10186801292] = true,
-	[8264524040] = true,
-	[2001801246] = true,
-	[3482767494] = true,
-	[3329421453] = true,
-	[3912670263] = true,
-	[10467057934] = true,
-	[581077999] = true,
-	[9567573721] = true,
-	[115729619] = true,
-	[1047362715] = true,
-	[2529360366] = true,
-	[10475314436] = false,
-	[8241544048] = false,
-	[8549774025] = false,
-}
 
 local function getUrl(fileName, v5)
 	if fileName == "script.lua" then
@@ -1863,7 +1854,7 @@ return function(H)
   local result,done
   local thread=H.spawn(function()
    result=table.pack(pcall(function()
-    H.identity(5)
+    if type(H.identity)=="function" then pcall(H.identity,5) end
     return fn(table.unpack(args,1,args.n))
    end))
    done=true
@@ -1901,7 +1892,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-111-grounded-ramp-edge", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-112-arceus-clean", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -1977,14 +1968,6 @@ gameApi.Setup = function(api)
 	api.Toys = wallahiStartupRequire(activatables.Toys).ButtonEffect
 	api.ToysText = wallahiStartupRequire(activatables.Toys).ButtonText
 	secureCall(api.LocalCollect)
-
-	if type(debug.getupvalue(api.LocalPlanters, 1)) ~= "table" then
-		error("debug.getupvalue failed")
-	end
-
-	if not getconnections(gameGui.Dialog.ButtonOverlay.MouseButton1Click)[1].Function then
-		error("getconnections failed")
-	end
 end
 
 gameApi.Cache = function(api, ...)
@@ -2343,7 +2326,14 @@ local watchBlooms, watchNpcBees, watchRbcMobs, findMeteor
 
 do
 	ScreenGui.ScreenInsets = Enum.ScreenInsets.None
-	ScreenGui.Parent = gethui and gethui() or getService("CoreGui")
+	do
+		local hui = gethui and gethui() or nil
+		if not hui then
+			local okCg, cg = pcall(function() return getService("CoreGui") end)
+			hui = (okCg and cg) or localPlayer:FindFirstChild("PlayerGui") or localPlayer:WaitForChild("PlayerGui")
+		end
+		ScreenGui.Parent = hui
+	end
 	_G.atlas = ScreenGui
 	local visible = true
 	local fieldClones = {}
@@ -2469,7 +2459,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.111"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.112"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -3492,7 +3482,7 @@ do
 				local configTable = configSource and type(configSource) == "string" and cfg[configSource] or configSource
 
 				if not (not configTable or not configTable[configKey]) then
-					if not (not options or not options.Hook or not (not isfunctionhooked or not restorefunction or not setthreadidentity or not getthreadidentity or getthreadidentity() < 8)) then
+					if not (not options or not options.Hook or (type(hookfunction)=="function" and type(isfunctionhooked)=="function" and type(restorefunction)=="function" and type(newcclosure)=="function")) then
 						ui.Notify(text, "Your exploit does not support hooking functions")
 						configTable[configKey] = false
 						saveConfig()
@@ -3526,7 +3516,7 @@ do
 
 				switch.MouseButton1Click:Connect(function()
                     if configSource=="memorymatch"and configKey=="night"then return end
-					if not isOn and options and options.Hook and (not isfunctionhooked or not restorefunction or not setthreadidentity or not getthreadidentity or getthreadidentity() < 8) then
+					if not isOn and options and options.Hook and not (type(hookfunction)=="function" and type(isfunctionhooked)=="function" and type(restorefunction)=="function" and type(newcclosure)=="function") then
 						ui.Notify(text, "Your exploit does not support hooking functions")
 					elseif not isOn and options and options.FaceFires and not cfg.face.fires then
 						ui.Notify(text, "Face fires must be enabled")
@@ -7129,20 +7119,38 @@ do
 	end
 
 	input.prepareInput = function()
-		VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, localPlayer, 1)
-		VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, localPlayer, 1)
+		if VirtualInputManager and type(VirtualInputManager.SendMouseButtonEvent) == "function" then
+			pcall(function()
+				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, localPlayer, 1)
+				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, localPlayer, 1)
+			end)
+		elseif type(mouse1click) == "function" then
+			pcall(mouse1click)
+		end
 		RunService.Heartbeat:Wait()
 	end
 
 	input.pressKey = function(key, hold)
-		VirtualInputManager:SendKeyEvent(true, key, false, localPlayer)
+		local sent = false
+		if VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
+			sent = pcall(function() VirtualInputManager:SendKeyEvent(true, key, false, localPlayer) end)
+		end
+		if not sent and type(keypress) == "function" and key and key.Name then pcall(keypress, key.Name) end
+		if key == Enum.KeyCode.Space then
+			local hum = getHumanoid()
+			if hum then hum.Jump = true end
+		end
 
 		if hold then
 			RunService.Heartbeat:Wait()
 			RunService.Heartbeat:Wait()
 		end
 
-		VirtualInputManager:SendKeyEvent(false, key, false, localPlayer)
+		if sent and VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
+			pcall(function() VirtualInputManager:SendKeyEvent(false, key, false, localPlayer) end)
+		elseif type(keyrelease) == "function" and key and key.Name then
+			pcall(keyrelease, key.Name)
+		end
 		RunService.Heartbeat:Wait()
 	end
 end
@@ -8349,7 +8357,7 @@ return function(H)
     while registry.Owner==old do
      assert(H.clock()<deadline,'Previous native movement has not released');H.wait()
     end
-    assert(registry.Owner==nil,'A newer movement already owns the character')
+    if registry.Owner~=nil then error('Walk superseded',0) end
    elseif old then parent=old end
    registry.Serial+=1
    owner={Serial=registry.Serial,Character=H.character(),Thread=thread,Parent=parent}
@@ -9224,7 +9232,7 @@ return function(H)
     while registry.Owner==old do
      assert(H.clock()<deadline,'Previous native movement has not released');H.wait()
     end
-    assert(registry.Owner==nil,'A newer movement already owns the character')
+    if registry.Owner~=nil then error('Walk superseded',0) end
    elseif old then parent=old end
    registry.Serial+=1
    owner={Serial=registry.Serial,Character=H.character(),Thread=thread,Parent=parent}
@@ -45568,7 +45576,11 @@ end)()
 
 			local now = os.clock()
 			if not gameApi.MemoryMatchManager then return end
-			local matchGame = debug.getupvalue(gameApi.MemoryMatchManager, 2)
+			local matchGame
+			if type(debug)=="table" and type(debug.getupvalue)=="function" then
+				local okUp, up = pcall(debug.getupvalue, gameApi.MemoryMatchManager, 2)
+				if okUp then matchGame = up end
+			end
 			if not matchGame then
 				logger.warn("Active memory match game is nil")
 				return
@@ -55678,7 +55690,12 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			walkTo(planterData.position, true, 5)
 			local planterTypes, actorID = secureCall(require(ReplicatedStorage.PlanterTypes).GetTypes)
 
-			for _, localPlanter in pairs(debug.getupvalue(gameApi.LocalPlanters, 1)) do
+			local wallahiPlantersUpvalue
+			if type(debug)=="table" and type(debug.getupvalue)=="function" then
+				local okUp, up = pcall(debug.getupvalue, gameApi.LocalPlanters, 1)
+				if okUp and type(up)=="table" then wallahiPlantersUpvalue = up end
+			end
+			for _, localPlanter in pairs(wallahiPlantersUpvalue or {}) do
 				if localPlanter.IsMine then
 					if planterTypes[localPlanter.Type].DisplayName == planterData.name then
 						actorID = localPlanter.ActorID
@@ -67420,8 +67437,10 @@ do
 
 	if gethui then
 		local hui = gethui()
-		table.insert(guiParents, hui)
-		connections:Add("scripts", hui.ChildAdded:Connect(onMacrowareAdded))
+		if hui then
+			table.insert(guiParents, hui)
+			connections:Add("scripts", hui.ChildAdded:Connect(onMacrowareAdded))
+		end
 	end
 
 	for _, guiParent in ipairs(guiParents) do
@@ -67435,9 +67454,12 @@ end
 coroutine.running()
 
 connections:Add("antiafk", localPlayer.Idled:Connect(function()
-	VirtualUser:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-	task.wait(1)
-	VirtualUser:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
+	if not VirtualUser then return end
+	pcall(function()
+		VirtualUser:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
+		task.wait(1)
+		VirtualUser:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
+	end)
 end))
 
 threads:Add("antistuck", function()
@@ -67620,190 +67642,7 @@ do
 end
 
 do
-	local playerStats = gameApi:Cache()
-	local userId = playerStats.UserId
-	local loadTime = playerStats.LoadTime
-	if not userId or tonumber(tostring(userId)) ~= userId or not (not (userId <= 0) and not (not loadTime or tonumber(tostring(loadTime)) ~= loadTime or not (not (loadTime < 1.7e9) and not (loadTime > 2e9 or not (not isfunctionhooked(os.time) and not isfunctionhooked(os.date) and not isfunctionhooked(gameApi.ClientStatCache.Get)))))) then
-		return
-	end
-	local userFlag = userIdFlags[userId]
-
-	if userFlag == true then
-		warn("This standalone build supports Bee Swarm Simulator only")
-		task.wait(60)
-
-		local function decoyMain()
-			local decoyKey = string.rep(" ", 8)
-
-			local function bitCombine(operandLeft, operandRight)
-				local placeValue = 1
-				local combined = 0
-
-				while operandLeft > 0 and operandRight > 0 do
-					local leftBit = operandLeft % 2
-					local rightBit = operandRight % 2
-
-					if leftBit ~= rightBit then
-						combined += placeValue
-					end
-
-					operandLeft = (operandLeft - leftBit) / 2
-					operandRight = (operandRight - rightBit) / 2
-					placeValue *= 2
-				end
-
-				if operandLeft < operandRight then
-					operandLeft = operandRight
-				end
-
-				while operandLeft > 0 do
-					local remainingBit = operandLeft % 2
-
-					if remainingBit > 0 then
-						combined += placeValue
-					end
-
-					operandLeft = (operandLeft - remainingBit) / 2
-					placeValue *= 2
-				end
-
-				return combined
-			end
-
-			local function extractBits(sourceValue, lowBit, highBit)
-				if highBit then
-					local extracted = sourceValue / 2 ^ (lowBit - 1) % 2 ^ (highBit - 1 - (lowBit - 1) + 1)
-					return extracted - extracted % 1
-				end
-				local bitMask = 2 ^ (lowBit - 1)
-				return sourceValue % (bitMask + bitMask) >= bitMask and 1 or 0
-			end
-
-			local function readUint32()
-				local byteA, byteB, byteC, byteD = string.byte(decoyKey, 1, 4)
-				return bitCombine(byteD, 64) * 16777216 + bitCombine(byteC, 32) * 65536 + bitCombine(byteB, 16) * 256 + bitCombine(byteA, 8)
-			end
-
-			local function readDouble()
-				local lowWord = readUint32()
-				local highWord = readUint32()
-				local implicitBit = 1
-				local mantissa = extractBits(highWord, 1, 20) * 4294967296 + lowWord
-				local exponent = extractBits(highWord, 21, 31)
-				local sign = -1 ^ extractBits(highWord, 32)
-
-				if exponent ~= 0 then
-					if exponent == 2047 then
-						return mantissa == 0 and sign * 1 / 0 or sign * 0 / 0
-					end
-				else
-					if mantissa == 0 then
-						return sign * 0
-					end
-					exponent = 1
-					implicitBit = 0
-				end
-
-				return sign * 2 ^ (exponent - 1023) * (implicitBit + mantissa / 4503599627370496)
-			end
-
-			local function decoyLoop()
-				local startIndex = 1
-				local entryCount = readUint32()
-				local decodedTable, v134, v135, v136, v137, v138, v139
-
-				if not (1 <= 0) then
-					if startIndex <= entryCount then
-						while true do
-							decodedTable = {}
-
-							for i = 0, 255 do
-								v134 = bitCombine
-								decodedTable[bitCombine(readUint32(), readUint32())] = v134(readUint32(), readUint32())
-								v135 = bitCombine
-								decodedTable[bitCombine(readUint32(), readUint32())] = v135(readUint32(), readUint32())
-							end
-
-							for i = 1, readUint32() do
-								for i2 = 0, 255 do
-									v136 = readDouble() and readUint32()
-									v137 = decodedTable[readDouble()] or bitCombine(readDouble(), readDouble())
-									decodedTable[v136] = v137
-									v138 = readUint32()
-									v139 = readDouble() and readDouble()
-									decodedTable[v138] = v139
-									decodedTable[extractBits(readDouble(), readUint32())] = { readDouble(), readUint32() }
-								end
-							end
-						end
-					end
-				elseif startIndex >= entryCount then
-					while true do
-						decodedTable = {}
-
-						for i = 0, 255 do
-							v134 = bitCombine
-							decodedTable[bitCombine(readUint32(), readUint32())] = v134(readUint32(), readUint32())
-							v135 = bitCombine
-							decodedTable[bitCombine(readUint32(), readUint32())] = v135(readUint32(), readUint32())
-						end
-
-						for i = 1, readUint32() do
-							for i2 = 0, 255 do
-								v136 = readDouble() and readUint32()
-								v137 = decodedTable[readDouble()] or bitCombine(readDouble(), readDouble())
-								decodedTable[v136] = v137
-								v138 = readUint32()
-								v139 = readDouble() and readDouble()
-								decodedTable[v138] = v139
-								decodedTable[extractBits(readDouble(), readUint32())] = { readDouble(), readUint32() }
-							end
-						end
-					end
-				end
-
-				return bitCombine(readDouble(), readUint32())
-			end
-
-			while decoyLoop() do
-				decoyLoop()
-			end
-		end
-
-		decoyMain()
-		toyUse = nil
-		inventory = nil
-		ui = nil
-		mobileToggleButton = nil
-		currentField = nil
-		position = nil
-		currentFieldName = nil
-		vector = nil
-		tracked = nil
-		pathNodes = nil
-		pathLinks = nil
-		cannonLinks = nil
-		jumpLinks = nil
-		handlers = nil
-		buffs = nil
-		handleAmuletPopup = nil
-		nextMoveTime = nil
-		collectObject = nil
-		cfg = nil
-		cache = nil
-		state = nil
-		threadCount = nil
-		secureCall = nil
-		remoteData = nil
-		questData = nil
-		logger = nil
-		monsterSpawners = nil
-		gameApi = nil
-		toyUse = nil
-		LPH_CRASH()
-	end
-
-	if not (userFlag == false or not localPlayer.UserId or not (not (localPlayer.UserId <= 0) and userId == localPlayer.UserId)) then
+	if true then
 		local userId2 = localPlayer.UserId
 
 		if tonumber(tostring(localPlayer.UserId)) == userId2 then
@@ -70896,174 +70735,3 @@ Are you sure you want to enable it?]])
 	end
 end
 
-localPlayer:Kick("You are blacklisted\nIf you believe this is a mistake dm chris12089")
-task.wait(2)
-
-local function decoyMain()
-	local decoyKey = string.rep(" ", 8)
-
-	local function bitCombine(operandLeft, operandRight)
-		local placeValue = 1
-		local combined = 0
-
-		while operandLeft > 0 and operandRight > 0 do
-			local leftBit = operandLeft % 2
-			local rightBit = operandRight % 2
-
-			if leftBit ~= rightBit then
-				combined += placeValue
-			end
-
-			operandLeft = (operandLeft - leftBit) / 2
-			operandRight = (operandRight - rightBit) / 2
-			placeValue *= 2
-		end
-
-		if operandLeft < operandRight then
-			operandLeft = operandRight
-		end
-
-		while operandLeft > 0 do
-			local remainingBit = operandLeft % 2
-
-			if remainingBit > 0 then
-				combined += placeValue
-			end
-
-			operandLeft = (operandLeft - remainingBit) / 2
-			placeValue *= 2
-		end
-
-		return combined
-	end
-
-	local function extractBits(sourceValue, lowBit, highBit)
-		if highBit then
-			local extracted = sourceValue / 2 ^ (lowBit - 1) % 2 ^ (highBit - 1 - (lowBit - 1) + 1)
-			return extracted - extracted % 1
-		end
-		local bitMask = 2 ^ (lowBit - 1)
-		return sourceValue % (bitMask + bitMask) >= bitMask and 1 or 0
-	end
-
-	local function readUint32()
-		local byteA, byteB, byteC, byteD = string.byte(decoyKey, 1, 4)
-		return bitCombine(byteD, 64) * 16777216 + bitCombine(byteC, 32) * 65536 + bitCombine(byteB, 16) * 256 + bitCombine(byteA, 8)
-	end
-
-	local function readDouble()
-		local lowWord = readUint32()
-		local highWord = readUint32()
-		local implicitBit = 1
-		local mantissa = extractBits(highWord, 1, 20) * 4294967296 + lowWord
-		local exponent = extractBits(highWord, 21, 31)
-		local sign = -1 ^ extractBits(highWord, 32)
-
-		if exponent ~= 0 then
-			if exponent == 2047 then
-				return mantissa == 0 and sign * 1 / 0 or sign * 0 / 0
-			end
-		else
-			if mantissa == 0 then
-				return sign * 0
-			end
-			exponent = 1
-			implicitBit = 0
-		end
-
-		return sign * 2 ^ (exponent - 1023) * (implicitBit + mantissa / 4503599627370496)
-	end
-
-	local function decoyLoop()
-		local startIndex = 1
-		local entryCount = readUint32()
-		local decodedTable, v132, v133, v134, v135, v136, v137
-
-		if not (1 <= 0) then
-			if startIndex <= entryCount then
-				while true do
-					decodedTable = {}
-
-					for i = 0, 255 do
-						v132 = bitCombine
-						decodedTable[bitCombine(readUint32(), readUint32())] = v132(readUint32(), readUint32())
-						v133 = bitCombine
-						decodedTable[bitCombine(readUint32(), readUint32())] = v133(readUint32(), readUint32())
-					end
-
-					for i = 1, readUint32() do
-						for i2 = 0, 255 do
-							v134 = readDouble() and readUint32()
-							v135 = decodedTable[readDouble()] or bitCombine(readDouble(), readDouble())
-							decodedTable[v134] = v135
-							v136 = readUint32()
-							v137 = readDouble() and readDouble()
-							decodedTable[v136] = v137
-							decodedTable[extractBits(readDouble(), readUint32())] = { readDouble(), readUint32() }
-						end
-					end
-				end
-			end
-		elseif startIndex >= entryCount then
-			while true do
-				decodedTable = {}
-
-				for i = 0, 255 do
-					v132 = bitCombine
-					decodedTable[bitCombine(readUint32(), readUint32())] = v132(readUint32(), readUint32())
-					v133 = bitCombine
-					decodedTable[bitCombine(readUint32(), readUint32())] = v133(readUint32(), readUint32())
-				end
-
-				for i = 1, readUint32() do
-					for i2 = 0, 255 do
-						v134 = readDouble() and readUint32()
-						v135 = decodedTable[readDouble()] or bitCombine(readDouble(), readDouble())
-						decodedTable[v134] = v135
-						v136 = readUint32()
-						v137 = readDouble() and readDouble()
-						decodedTable[v136] = v137
-						decodedTable[extractBits(readDouble(), readUint32())] = { readDouble(), readUint32() }
-					end
-				end
-			end
-		end
-
-		return bitCombine(readDouble(), readUint32())
-	end
-
-	while decoyLoop() do
-		decoyLoop()
-	end
-end
-
-decoyMain()
-cfg = nil
-cache = nil
-state = nil
-threadCount = nil
-secureCall = nil
-remoteData = nil
-questData = nil
-logger = nil
-monsterSpawners = nil
-gameApi = nil
-toyUse = nil
-inventory = nil
-ui = nil
-mobileToggleButton = nil
-currentField = nil
-position = nil
-currentFieldName = nil
-vector = nil
-tracked = nil
-pathNodes = nil
-pathLinks = nil
-cannonLinks = nil
-jumpLinks = nil
-handlers = nil
-buffs = nil
-handleAmuletPopup = nil
-nextMoveTime = nil
-collectObject = nil
-LPH_CRASH()

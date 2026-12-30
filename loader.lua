@@ -6,7 +6,7 @@ if env.WallahiLoaderActive then
 end
 assert(not _G.loading,"[wallahi] Atlas is already loading or a previous startup was interrupted. Use a clean session; another copy was not launched.")
 assert(not _G.atlas,"[wallahi] Atlas is already present. Unload it normally or use a clean session before switching builds.")
-local record={Build="visible-walk-111-grounded-ramp-edge",State="downloading",StartedAt=os.clock()}
+local record={Build="visible-walk-112-arceus-clean",State="downloading",StartedAt=os.clock()}
 env.WallahiLoader=record
 env.WallahiLoaderActive=true
 local ok,why=pcall(function()
