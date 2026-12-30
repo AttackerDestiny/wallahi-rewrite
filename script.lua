@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-131-jump-stairs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-132-jump-retry", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.131"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.132"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7581,10 +7581,13 @@ if h.FloorMaterial==Enum.Material.Air then settled=H.clock()end
 assert(H.clock()<untilTime,'Jump ground recovery not confirmed')
 end
 report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY
-H.jump();report.JumpIssued=(report.JumpIssued or 0)+1
-local takeoffUntil=H.clock()+.75
+local takeoffUntil=H.clock()+2
+local nextJumpTry=0
 while h.FloorMaterial~=Enum.Material.Air do
-check();assert(H.clock()<takeoffUntil,'Native jump takeoff not observed');H.wait()
+check()
+if H.clock()>=nextJumpTry then nextJumpTry=H.clock()+.15;H.jump();report.JumpIssued=(report.JumpIssued or 0)+1 end
+assert(H.clock()<takeoffUntil,'Native jump takeoff not observed')
+H.wait()
 end
 report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
 end
