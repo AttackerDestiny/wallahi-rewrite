@@ -1911,7 +1911,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-152-quest-hrp-guards", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-153-hidden-sticker-once", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2398,7 +2398,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.152"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.153"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -25852,22 +25852,30 @@ stickerPrinter("Sticker Printer")
 end
 end
 if cfg.toys.hiddenstickers and os.clock() >= (state.nextStickerAt or 0) then
+local hiddenSeen=cache.hiddenStickers
+if type(hiddenSeen)~="table" then hiddenSeen={} cache.hiddenStickers=hiddenSeen end
 local closestSticker = nil
 local stickerNow = os.clock()
 for k in pairs(tracked.stickers) do
 if typeof(k) == "Instance" and k.Parent then
+local kpos=k.Position
+local kkey=string.format("%d:%d:%d",math.floor(kpos.X+0.5),math.floor(kpos.Y+0.5),math.floor(kpos.Z+0.5))
+if hiddenSeen[kkey] then
+tracked.stickers[k] = nil
+else
 local blocked = state.stickerBlocked and state.stickerBlocked[k]
-if not blocked or stickerNow >= blocked then
-if not ((k.Position - Vector3.new(96, 30, 595)).magnitude < 300) then
+if blocked and stickerNow < blocked then
+tracked.stickers[k] = nil
+elseif (kpos - Vector3.new(96, 30, 595)).magnitude < 300 then
+tracked.stickers[k] = nil
+else
 local click = k:FindFirstChild("ClickDetector")
 if click and click.MaxActivationDistance > 0 then
-local distance = distanceTo(k.Position)
+local distance = distanceTo(kpos)
 if not closestSticker or distance < closestSticker.d then
-closestSticker = { d = distance, v = k }
+closestSticker = { d = distance, v = k, key = kkey }
 end
 end
-else
-tracked.stickers[k] = nil
 end
 end
 else
@@ -25876,6 +25884,7 @@ end
 end
 if closestSticker then
 local stickerPart = closestSticker.v
+local stickerKey = closestSticker.key
 local click = stickerPart:FindFirstChild("ClickDetector")
 if click then
 state.nextStickerAt = os.clock() + 5
@@ -25896,15 +25905,19 @@ RunService.Heartbeat:Wait()
 end
 task.wait(1)
 tracked.stickers[stickerPart] = nil
+hiddenSeen[stickerKey] = true
+saveConfig(true)
 state.nextStickerAt = os.clock() + 5
 else
 tracked.stickers[stickerPart] = nil
-state.stickerBlocked = state.stickerBlocked or {}
-state.stickerBlocked[stickerPart] = os.clock() + 45
+hiddenSeen[stickerKey] = true
+saveConfig(true)
 state.nextStickerAt = os.clock() + 2
 end
 else
 tracked.stickers[stickerPart] = nil
+hiddenSeen[stickerKey] = true
+saveConfig(true)
 end
 end
 end
