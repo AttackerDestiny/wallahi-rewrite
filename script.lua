@@ -1914,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-146-sticker-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-147-toy-hive-hotpaths", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.146"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.147"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -25015,6 +25015,12 @@ getgenv().FullHiveAtlasToyAdmission=toyAdmission
 toyUse.Do = function(toySelf, name, v141)
 if name=="Night Memory Match"then return end
 if not gameApi.MemoryMatchManager and string.find(name,"Memory Match",1,true) then return end
+if name~="Ant Pass Dispenser" and name~="Robo Pass Dispenser" then
+local lastUsed=toySelf.time[name]
+if lastUsed and os.clock()-lastUsed<300 then return end
+local timerAt=getTimer(name)
+if timerAt and os.time()<timerAt then return end
+end
 if not toyAdmission.inspect(name,not v141)then return end
 if name=="Mythic Meteor Shower"then
 local discovered=gameApi:Cache("DiscoveredBees")
@@ -26088,15 +26094,11 @@ end
 return bagFillPercent
 end
 local function getHiveBalloon()
-for _, child in ipairs(workspace.Balloons.HiveBalloons:GetChildren()) do
-local BalloonRoot = child:FindFirstChild("BalloonRoot")
-if not BalloonRoot then
-continue
-end
-if BalloonRoot.Position.X ~= localPlayer.SpawnPos.Value.Position.X then
-continue
-end
-return true
+local container=workspace.Balloons.HiveBalloons
+local spawnX=localPlayer.SpawnPos.Value.Position.X
+for _, child in ipairs(container:GetChildren()) do
+local BalloonRoot=child:FindFirstChild("BalloonRoot")
+if BalloonRoot and BalloonRoot.Position.X==spawnX then return true end
 end
 end
 local hiveConversion
@@ -26177,10 +26179,11 @@ end
 end
 end
 end
-if not (not v125 or not (bagFill > 0 or not (not cfg.convert.convertHiveBalloon or not getHiveBalloon() or not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))))) then
+local hasHiveBalloon=cfg.convert.convertHiveBalloon and getHiveBalloon()
+if not (not v125 or not (bagFill > 0 or not (not cfg.convert.convertHiveBalloon or not hasHiveBalloon or not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))))) then
 return true
 end
-if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon()) then
+if not (not cfg.convert.convertHiveBalloon or not hasHiveBalloon) then
 local balloonPercent = buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0
 if balloonPercent <= cfg.convert.convertHiveBalloonAt then
 if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
@@ -26213,7 +26216,7 @@ end
 return true
 end
 end
-if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon() or not (cfg.convert.convertHoneyAt <= bagFill)) then
+if not (not cfg.convert.convertHiveBalloon or cfg.convert.convertHoneyAt > bagFill or not getHiveBalloon()) then
 if not cfg.convert.convertField then
 if not (not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))) then
 if cfg.convert.waitBeforeConverting then
@@ -26380,10 +26383,11 @@ end
 end
 end
 end
-if not (not v125 or not (bagFill > 0 or not (not cfg.convert.convertHiveBalloon or not getHiveBalloon() or not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))))) then
+local hasHiveBalloon=cfg.convert.convertHiveBalloon and getHiveBalloon()
+if not (not v125 or not (bagFill > 0 or not (not cfg.convert.convertHiveBalloon or not hasHiveBalloon or not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))))) then
 return true
 end
-if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon()) then
+if not (not cfg.convert.convertHiveBalloon or not hasHiveBalloon) then
 if (buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0) <= cfg.convert.convertHiveBalloonAt then
 if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
 getHumanoid().Health = 0
@@ -26414,7 +26418,7 @@ end
 return true
 end
 end
-if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon() or not (cfg.convert.convertHoneyAt <= bagFill)) then
+if not (not cfg.convert.convertHiveBalloon or cfg.convert.convertHoneyAt > bagFill or not getHiveBalloon()) then
 if not cfg.convert.convertField then
 if not (not cfg.convert.alwaysConvertBalloon and (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8))) then
 if cfg.convert.waitBeforeConverting then
