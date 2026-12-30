@@ -1903,7 +1903,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-112-arceus-clean", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-113-clover-ladder-native", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2471,7 +2471,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.112"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.113"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -9615,6 +9615,10 @@ return function(H)
     local y=fromPoint.Y+dy*t
     local z=fromPoint.Z+dz*t
     if x>=54 and x<=63 and y>=2 and y<=21 and z>=214 and z<=226 then return true end
+    -- Clover Field's tree ladder (nodes 2382/2383 -> 2855 -> 644 grid). Tween
+    -- modes must hand this whole route to the native walker instead of trying
+    -- to AlignPosition through the rungs.
+    if x>=90 and x<=109 and y>=14 and y<=37 and z>=174 and z<=198 then return true end
    end
    return false
   end
