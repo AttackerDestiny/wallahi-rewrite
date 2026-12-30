@@ -728,6 +728,15 @@ honeyLast = localPlayer.CoreStats.Honey.Value,
 beesmas = workspace.Toys:FindFirstChild("Beesmas Tree") ~= nil,
 start = os.clock(),
 }
+local function wallahiMainLoopWanted()
+if state.debugCrabForce then return true end
+if not cfg then return false end
+if cfg.autofarm.enabled or cfg.autoquest.enabled or cfg.planters.enabled or cfg.sprouts.enabled or cfg.puffshrooms.enabled then return true end
+if cfg.toys and cfg.toys.enabled then return true end
+if cfg.convert and (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) then return true end
+if cfg.ant and cfg.ant.enabled then return true end
+return false
+end
 local characterCache,rootCache,humanoidCache
 local function refreshCharacterCache()
 local character=localPlayer.Character
@@ -1248,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-164-face-hotpath", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-165-feature-loop-independence", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1735,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.164"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.165"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -27355,13 +27364,16 @@ local combat = cfg.combat
 local bees = state.bees
 local debugCrabOnly = state.debugCrabForce == true
 if not debugCrabOnly and not cfg.autofarm.enabled then
-if cfg.autoquest.enabled then
 local aqNow = os.clock()
-if aqNow >= (state.nextAutoQuestAt or 0) then
+if cfg.autoquest.enabled and aqNow >= (state.nextAutoQuestAt or 0) then
 state.nextAutoQuestAt = aqNow + 1
 v129({ blooms = cfg.autofarm.farmblooms })
 end
-end
+if cfg.planters.enabled then planterRewards() end
+if cfg.sprouts.enabled then farmSprouts() end
+if cfg.puffshrooms.enabled then farmPuffshroom() end
+if cfg.toys.enabled and cfg.toys.prog then remoteData:Handle() end
+if cfg.convert and (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and shouldConvert() then convertHoney() end
 return
 end
 if not debugCrabOnly and shouldConvert() then convertHoney();return end
@@ -32802,7 +32814,7 @@ end
 end
 state.restartAutofarm = function()
 if not state or state.stop then return end
-if not (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) then return end
+if not wallahiMainLoopWanted() then return end
 state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
@@ -32813,7 +32825,7 @@ local dbg = getgenv().WallahiCrabStatus
 if dbg then dbg.State = "restarting" end
 threads:Cancel("Autofarm")
 stopMovement()
-if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if not state.stop and wallahiMainLoopWanted() and not threads:Get("Autofarm") then
 state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
 end
@@ -32822,8 +32834,14 @@ state.onFeatureToggle = function(text, key, isOn, source)
 if not state or state.stop then return end
 if text == "Autofarm" or text == "Stop Everything" or key == "debugautokillcrab" then return end
 if type(source) == "string" and (source == "misc" or source == "antilag" or source == "detected" or source == "webhook") then return end
-if not threads:Get("Autofarm") then return end
-if not (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) then
+if not threads:Get("Autofarm") then
+if wallahiMainLoopWanted() and not state.stop then
+state.break1 = nil
+threads:Add("Autofarm", autofarmLoop)
+end
+return
+end
+if not wallahiMainLoopWanted() then
 threads:Cancel("Autofarm")
 stopMovement()
 return
@@ -32922,7 +32940,7 @@ state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
 state.crabRetryAt = nil
-if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if not state.stop and wallahiMainLoopWanted() and not threads:Get("Autofarm") then
 threads:Add("Autofarm", autofarmLoop)
 end
 end
@@ -32978,7 +32996,7 @@ state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 state.stopface = nil
 state.crabRetryAt = nil
-if (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+if wallahiMainLoopWanted() and not threads:Get("Autofarm") then
 threads:Add("Autofarm", autofarmLoop)
 end
 end
@@ -33126,7 +33144,7 @@ state.crabRetryAt = nil
 if n and not state.stop and not threads:Get("Autofarm") then
 state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
-elseif not n and threads:Get("Autofarm") and not state.debugCrabForce and not cfg.autoquest.enabled then
+elseif not n and threads:Get("Autofarm") and not state.debugCrabForce and not wallahiMainLoopWanted() then
 threads:Cancel("Autofarm")
 stopMovement()
 end
@@ -33686,7 +33704,7 @@ Quests.AddSwitch("Auto Quest", function(n)
 if n and not state.stop and not threads:Get("Autofarm") then
 state.break1 = nil
 threads:Add("Autofarm", autofarmLoop)
-elseif not n and threads:Get("Autofarm") and not cfg.autofarm.enabled and not state.debugCrabForce then
+elseif not n and threads:Get("Autofarm") and not wallahiMainLoopWanted() then
 threads:Cancel("Autofarm")
 stopMovement()
 end
@@ -35093,7 +35111,7 @@ stopMovement()
 state.coconutKillBusy=nil
 state.stopcollectionBusy=nil
 state.stopface=nil
-if not state.stop and (cfg.autofarm.enabled or cfg.autoquest.enabled or state.debugCrabForce) and not threads:Get("Autofarm")then
+if not state.stop and wallahiMainLoopWanted() and not threads:Get("Autofarm")then
 threads:Add("Autofarm",autofarmLoop)
 end
 end
