@@ -1248,7 +1248,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-161-hive-action-target", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-162-treat-shop-eggs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1735,7 +1735,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.161"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.162"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -29189,17 +29189,21 @@ end
 local treatNeed = math.ceil(v140.Needed / 10)
 if not inventory:Has({ Treat = treatNeed }) then
 if cfg.autoquest.treats and not (questData.treatBuyAt and os.clock() < questData.treatBuyAt) then
-local treatPackage = { Category = "Buff", Type = "Treat", Amount = treatNeed }
+local treatPackage = { Category = "Eggs", Type = "Treat", Amount = treatNeed }
 local playerData = gameApi:Cache()
 if gameApi:CanBuy(playerData, nil, treatPackage) then
 local shops = workspace:FindFirstChild("Shops")
 local treatShop = shops and shops:FindFirstChild("TreatShop")
 local items = treatShop and treatShop:FindFirstChild("Items")
 local treatPart = items and (items:FindFirstChild("Treat") or items:FindFirstChild("Treat x10"))
-local treatPos = treatPart and treatPart.Position or Vector3.new(-230, 7, 88)
+local treatPos = treatPart and Vector3.new(treatPart.Position.X - 6, 4, treatPart.Position.Z) or Vector3.new(-236.9, 4, 76.4)
 jobStart("Buying Treats")
-if distanceTo(treatPos, true) > 12 then
-goTo(treatPos, "Treat Shop")
+if distanceTo(treatPos, true) > 6 then
+pcall(goTo, treatPos, "Treat Shop")
+end
+if treatPart and distanceTo(treatPart.Position, true) > 8.8 then
+local treatRoot = getRootPart()
+walkTo(Vector3.new(treatPart.Position.X, treatRoot.Position.Y, treatPart.Position.Z), 3)
 end
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", treatPackage) then
