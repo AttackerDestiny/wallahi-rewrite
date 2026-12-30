@@ -1228,7 +1228,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-155-sticker-reset-preserve", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-156-starter-key-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1715,7 +1715,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.155"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.156"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -24738,7 +24738,7 @@ logger.warn(result)
 task.wait(1)
 end
 end
-if not (not cfg.autofarm.prioritytokens or cfg.autofarm.prioritytokens["6087969886"]) then
+if not (not cfg.autofarm.prioritytokens or cfg.autofarm.prioritytokens["6087969886"] or cfg.autofarm.prioritytokens.Snowflake) then
 tokenPriority.sprout["6087969886"] = nil
 end
 end
@@ -25100,7 +25100,7 @@ logger.warn(result)
 task.wait(1)
 end
 end
-if not (not cfg.autofarm.prioritytokens or cfg.autofarm.prioritytokens["6087969886"]) then
+if not (not cfg.autofarm.prioritytokens or cfg.autofarm.prioritytokens["6087969886"] or cfg.autofarm.prioritytokens.Snowflake) then
 tokenPriority.sprout["6087969886"] = nil
 end
 end
@@ -29217,7 +29217,8 @@ v141 = true
 break
 end
 end
-if not v141 and (not autoquest.rjbl or not autoquest.rjbl[type_]) and (type_ == "Basic" or type_ == "Bomber" or type_ == "Brave" or type_ == "Bumble" or type_ == "Cool" or type_ == "Hasty" or type_ == "Looker" or type_ == "Rad" or type_ == "Rascal" or type_ == "Stubborn") then
+local rjBlack = autoquest.rjbl and (autoquest.rjbl[type_] or autoquest.rjbl[type_ .. "Bee"])
+if not v141 and not rjBlack and (type_ == "Basic" or type_ == "Bomber" or type_ == "Brave" or type_ == "Bumble" or type_ == "Cool" or type_ == "Hasty" or type_ == "Looker" or type_ == "Rad" or type_ == "Rascal" or type_ == "Stubborn") then
 v139 = { Col = k, Row = k2 }
 break
 end
