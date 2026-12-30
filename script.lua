@@ -1895,7 +1895,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-142-job-cancel-cleanup", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-143-connection-cleanup", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2385,7 +2385,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.142"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.143"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -17603,12 +17603,11 @@ end
 end
 end
 farmState = {}
-connections:Add("died", getHumanoid().Died:Connect(function()
+connections:Add("farmDied", getHumanoid().Died:Connect(function()
 farmState.field = nil
 end))
 connections:Add("char", localPlayer.CharacterAdded:Connect(function()
-threadCount += 1
-connections:Add(threadCount, getHumanoid().Died:Connect(function()
+connections:Add("farmDied", getHumanoid().Died:Connect(function()
 farmState.field = nil
 end))
 end))
@@ -33305,6 +33304,7 @@ if dbg then dbg.State = "restarting" end
 threads:Cancel("Autofarm")
 stopMovement()
 if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
 end
 end
@@ -33610,6 +33610,7 @@ state.stopcollectionBusy = nil
 state.stopface = nil
 state.crabRetryAt = nil
 if n and not state.stop and not threads:Get("Autofarm") then
+state.break1=nil
 threads:Add("Autofarm", autofarmLoop)
 elseif not n and threads:Get("Autofarm") and not state.debugCrabForce then
 threads:Cancel("Autofarm")
