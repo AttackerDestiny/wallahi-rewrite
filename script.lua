@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-134-tween-fallback", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-135-sprout-perf-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.134"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.135"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -26740,6 +26740,7 @@ jobStart(conversionJob)
 if not hiveConversion.awaitCycle(attempted)then jobAbort(conversionJob);return false end
 task.wait(5)
 state.conversions = state.conversions + 1
+jobFinish(conversionJob)
 end
 end
 local function findFirefly(recentlySeen)
@@ -27359,10 +27360,10 @@ local field = getFieldAt(getRootPart().Position)
 local inFarmField = field and field.Name == cfg.autofarm.field1
 if inventory:Has({ ["Magic Bean"] = 1 }, inFarmField, inFarmField) then
 reportStatus(1, cfg.autofarm.field1)
-jobStart("Planting sprout in", cfg.autofarm.field1)
 setField(cfg.autofarm.field1)
 goToField()
 if inventory:Use("Magic Bean") then
+jobStart("Planting sprout in", cfg.autofarm.field1)
 local sprouts = cfg.sprouts
 sprouts.left = sprouts.left - 1
 controls["Sprouts Left"].Text = "Amount Left: " .. cfg.sprouts.left
@@ -27379,6 +27380,7 @@ local now = os.clock()
 while countSprouts() <= sproutCount and os.clock() - now < 2 do
 RunService.Heartbeat:Wait()
 end
+jobFinish("Planting sprout in "..cfg.autofarm.field1)
 if sproutCount < countSprouts() then
 farmSprouts()
 end
@@ -27387,13 +27389,17 @@ end
 elseif sprout then
 local stats = discord.stats
 stats["Total Sprouts"] = stats["Total Sprouts"] + 1
-jobStart("Sprout: Found in", sproutField.Name, "(" .. sproutType .. ")")
+local sproutJob="Sprout: Found in "..sproutField.Name.." ("..sproutType..")"
+jobStart(sproutJob)
 setField(sproutField.Name)
 local now = os.clock()
+local nextSproutScanAt=0
 while not (not sprout.Parent or not (os.clock() - now < 300)) do
 if not RunService.Heartbeat:Wait() then
 break
 end
+if os.clock()<nextSproutScanAt then continue end
+nextSproutScanAt=os.clock()+.12
 if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 local newSprout, newSproutType = findSprout()
 if not (not newSprout or not (newSprout ~= sprout and not ((newSproutType ~= "Rare" or sproutType ~= "Basic") and (newSproutType ~= "Moon" or not (sproutType == "Basic" or sproutType == "Rare")) and (newSproutType ~= "Epic" or not (sproutType == "Basic" or sproutType == "Rare" or sproutType == "Moon"))))) then
@@ -27426,19 +27432,25 @@ error("return", 0)
 end
 if not cfg.sprouts.plant or cfg.autofarm.field1 ~= sproutField.Name or not cfg.sprouts.amount or not (not not (cfg.sprouts.left > 0) and (sproutField.Name ~= "Mountain Top Field" or not tracked.mondo) and (sproutField.Name ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) and (not cfg.sprouts.plantday and not cfg.sprouts.plantnight or not ((not cfg.sprouts.plantnight or not (Lighting.ClockTime >= 19 or Lighting.ClockTime <= 5)) and (not cfg.sprouts.plantday or not (Lighting.ClockTime < 19) or not (Lighting.ClockTime > 5))))) then
 local now2 = os.clock()
+local nextSproutLootAt=0
 while os.clock() - now2 < 20 do
 if not RunService.Heartbeat:Wait() then
 break
 end
+if os.clock()<nextSproutLootAt then continue end
+nextSproutLootAt=os.clock()+.12
 goToField()
 farmStep({ loot = true })
 end
 else
 local now2 = os.clock()
+local nextSproutPlantAt=0
 while os.clock() - now2 < 20 do
 if not RunService.Heartbeat:Wait() then
 break
 end
+if os.clock()<nextSproutPlantAt then continue end
+nextSproutPlantAt=os.clock()+.12
 goToField()
 if cfg.sprouts.collect then
 farmStep({ loot = true })
@@ -27451,6 +27463,7 @@ sproutInField = true
 end
 end
 if not sproutInField and inventory:Use("Magic Bean") then
+jobStart("Planting sprout in", sproutField.Name)
 local sprouts = cfg.sprouts
 sprouts.left = sprouts.left - 1
 controls["Sprouts Left"].Text = "Amount Left: " .. cfg.sprouts.left
@@ -27458,12 +27471,13 @@ inventory.time["Magic Bean"] = os.clock() - 24
 saveConfig()
 local stats2 = discord.stats
 stats2["Total Sprouts"] = stats2["Total Sprouts"] + 1
-jobStart("Planting sprout in", sproutField.Name)
 now2 = os.clock()
 end
 end
 end
 end
+jobFinish("Planting sprout in "..sproutField.Name)
+jobFinish(sproutJob)
 end
 end
 local killCommando
