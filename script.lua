@@ -1879,15 +1879,12 @@ if type(startPaused)=="boolean"then state.stop=startPaused end
 local createVisibleNativeCall=(function()
 return function(H)
 return function(fn,...)
-local args=table.pack(...)
 local result,done
-local thread=H.spawn(function()
-result=table.pack(pcall(function()
+local thread=H.spawn(function(...)
 if type(H.identity)=="function" then pcall(H.identity,5) end
-return fn(table.unpack(args,1,args.n))
-end))
+result=table.pack(pcall(fn,...))
 done=true
-end)
+end,...)
 while not done do
 assert(coroutine.status(thread)~='dead','Native call worker terminated before completion')
 H.wait()
@@ -1899,7 +1896,7 @@ end
 end)()
 gameApi.SetupSecureCall=function()
 if not secureCall then secureCall=createVisibleNativeCall({identity=setthreadidentity,wait=task.wait,
-spawn=function(fn)return task.spawn(fn)end})end
+spawn=function(fn,...)return task.spawn(fn,...)end})end
 end
 local function atlasNectarFarmField(planters, available)
 if type(planters) ~= "table" or type(available) ~= "table" then return nil end
@@ -1914,7 +1911,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-150-blender-planter-guards", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-151-antpass-sprout-hotpaths", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2398,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.150"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.151"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -24613,7 +24610,7 @@ heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 inventory.time["Ant Pass"] = nil
 inventory.time.Ticket = nil
-continue
+break
 end
 end
 break
@@ -24625,7 +24622,7 @@ heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 inventory.time["Ant Pass"] = nil
 inventory.time.Ticket = nil
-continue
+break
 end
 end
 elseif not getTimer("Ant Pass Dispenser") then
@@ -24634,7 +24631,7 @@ heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 inventory.time["Ant Pass"] = nil
 inventory.time.Ticket = nil
-continue
+break
 end
 end
 break
@@ -24646,7 +24643,7 @@ heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 inventory.time["Ant Pass"] = nil
 inventory.time.Ticket = nil
-continue
+break
 end
 end
 break
@@ -24675,7 +24672,7 @@ RunService.Heartbeat:Wait()
 end
 if not buffs.AntChallenge then
 logger.warn("Failed to activate Ant Challenge")
-inventory.time["Ant Pass"] = os.clock()
+inventory.time["Ant Pass"] = nil
 return
 end
 local now2 = os.clock()
@@ -24686,11 +24683,11 @@ RunService.Heartbeat:Wait()
 end
 if not field or field.Name ~= "Ant Field" then
 logger.warn("Failed to activate Ant Challenge")
-inventory.time["Ant Pass"] = os.clock()
+inventory.time["Ant Pass"] = nil
 return
 end
 setField("Ant Field")
-inventory.time["Ant Pass"] = os.clock()
+inventory.time["Ant Pass"] = nil
 if not (not cfg.autofarm.autosprinkler or farmState.field == "Ant Field") then
 farmState:Place({ position })
 farmState.field = "Ant Field"
@@ -24773,7 +24770,7 @@ end
 end
 threads:Cancel("Lawnmower")
 connections:Cancel("LawnmowerRemove")
-inventory.time["Ant Pass"] = os.clock()
+inventory.time["Ant Pass"] = nil
 end
 end
 windShrine = function(forcedItem, forcedAmount)
@@ -25303,6 +25300,7 @@ while not (activateButton.BackgroundColor3 ~= Color3.fromRGB(50, 131, 255) or no
 RunService.Heartbeat:Wait()
 end
 if name == "Snowbear" or name == "Robo Party Cake" or name == "Robo Pass Dispenser" or name == "Ant Pass Dispenser" then
+if name == "Robo Pass Dispenser" or name == "Ant Pass Dispenser" then toySelf.time[name] = os.clock() end
 return true
 end
 if name == "Honey Wreath" or name == "Beesmas Feast" or name == "Honeyday Candles" or name == "Samovar" or name == "Stockings" or name == "Onett's Lid Art" then
@@ -25667,6 +25665,7 @@ while not (activateButton.BackgroundColor3 ~= Color3.fromRGB(50, 131, 255) or no
 RunService.Heartbeat:Wait()
 end
 if name == "Snowbear" or name == "Robo Party Cake" or name == "Robo Pass Dispenser" or name == "Ant Pass Dispenser" then
+if name == "Robo Pass Dispenser" or name == "Ant Pass Dispenser" then toySelf.time[name] = os.clock() end
 return true
 end
 if name == "Honey Wreath" or name == "Beesmas Feast" or name == "Honeyday Candles" or name == "Samovar" or name == "Stockings" or name == "Onett's Lid Art" then
@@ -26106,13 +26105,19 @@ end
 end
 return bagFillPercent
 end
+local hiveBalloonAt,hiveBalloonHit=0,false
 local function getHiveBalloon()
+local now=os.clock()
+if now-hiveBalloonAt<0.25 then return hiveBalloonHit end
 local container=workspace.Balloons.HiveBalloons
 local spawnX=localPlayer.SpawnPos.Value.Position.X
+local hit=false
 for _, child in ipairs(container:GetChildren()) do
 local BalloonRoot=child:FindFirstChild("BalloonRoot")
-if BalloonRoot and BalloonRoot.Position.X==spawnX then return true end
+if BalloonRoot and BalloonRoot.Position.X==spawnX then hit=true break end
 end
+hiveBalloonAt,hiveBalloonHit=now,hit
+return hit
 end
 local hiveConversion
 shouldConvert = function(v124, v125)
@@ -27490,6 +27495,7 @@ jobStart(sproutJob)
 setField(sproutField.Name)
 local now = os.clock()
 local nextSproutScanAt=0
+local sproutOpts,sproutAvoid={},{}
 while not (not sprout.Parent or not (os.clock() - now < 300)) do
 if not RunService.Heartbeat:Wait() then
 break
@@ -27510,13 +27516,18 @@ end
 if not (not cfg.autofarm.autosprinkler or farmState.field == sproutField.Name) then
 farmState:Handle()
 end
-farmStep({})
+table.clear(sproutOpts)
+farmStep(sproutOpts)
 else
-local avoidList = { [tracked.mondo.HumanoidRootPart.Position] = 40 }
+table.clear(sproutAvoid)
+sproutAvoid[tracked.mondo.HumanoidRootPart.Position] = 40
 for k, avoidRadius in pairs(tracked.avoid) do
-avoidList[k] = avoidRadius
+sproutAvoid[k] = avoidRadius
 end
-farmStep({ avoid = avoidList, skipoverlap = true })
+table.clear(sproutOpts)
+sproutOpts.avoid = sproutAvoid
+sproutOpts.skipoverlap = true
+farmStep(sproutOpts)
 end
 elseif shouldConvert() then
 convertHoney()
@@ -27536,7 +27547,9 @@ end
 if os.clock()<nextSproutLootAt then continue end
 nextSproutLootAt=os.clock()+.12
 goToField()
-farmStep({ loot = true })
+table.clear(sproutOpts)
+sproutOpts.loot = true
+farmStep(sproutOpts)
 end
 else
 local now2 = os.clock()
@@ -27549,7 +27562,9 @@ if os.clock()<nextSproutPlantAt then continue end
 nextSproutPlantAt=os.clock()+.12
 goToField()
 if cfg.sprouts.collect then
-farmStep({ loot = true })
+table.clear(sproutOpts)
+sproutOpts.loot = true
+farmStep(sproutOpts)
 end
 if not (not cfg.sprouts.plant or not (not not (cfg.sprouts.left > 0) and (sproutField.Name ~= "Mountain Top Field" or not tracked.mondo) and (sproutField.Name ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) and (not cfg.sprouts.plantday and not cfg.sprouts.plantnight or not ((not cfg.sprouts.plantnight or not (Lighting.ClockTime >= 19 or Lighting.ClockTime <= 5)) and (not cfg.sprouts.plantday or not (Lighting.ClockTime < 19) or not (Lighting.ClockTime > 5)))))) then
 local sproutInField = nil
