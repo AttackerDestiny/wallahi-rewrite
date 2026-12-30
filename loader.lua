@@ -1,4 +1,4 @@
--- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
+﻿-- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
 local env=(type(getgenv)=="function"and getgenv())or _G
 if env.WallahiLoaderActive then
     warn("[wallahi] This loader is already active; inspect WallahiLoader/WallahiStartup")
@@ -6,7 +6,7 @@ if env.WallahiLoaderActive then
 end
 assert(not _G.loading,"[wallahi] Atlas is already loading or a previous startup was interrupted. Use a clean session; another copy was not launched.")
 assert(not _G.atlas,"[wallahi] Atlas is already present. Unload it normally or use a clean session before switching builds.")
-local record={Build="visible-walk-118-slim-fast",State="downloading",StartedAt=os.clock()}
+local record={Build="visible-walk-119-fps-pass",State="downloading",StartedAt=os.clock()}
 env.WallahiLoader=record
 env.WallahiLoaderActive=true
 local ok,why=pcall(function()
@@ -31,5 +31,6 @@ if not ok then
     record.Error=tostring(why)
     error("[wallahi] Startup failed: "..tostring(why),0)
 end
+
 
 

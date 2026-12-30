@@ -1845,7 +1845,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-118-slim-fast", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-119-fps-pass", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2332,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.118"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.119"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7794,7 +7794,7 @@ note and(" | "..tostring(note))or"")
 movementLogLines[#movementLogLines+1]=line
 logAutoScroll=true
 if #movementLogLines>300 then table.remove(movementLogLines,1) end
-saveMovementLog()
+updateLogLayout()
 end
 local env=type(getgenv)=='function'and getgenv()or _G
 env.WallahiMovementStatus={Method=report.Method,Status=status,Destination=report.Destination,Waypoint=report.Waypoint,Waypoints=report.Waypoints,TweenSpeed=report.TweenSpeed,BaseMovespeed=report.BaseMovespeed,Stalls=report.Stalls,Replans=report.Replans,HopLifts=report.HopLifts,Jumps=report.Jumps,Drops=report.Drops,Failure=report.Failure,Text=text,Elapsed=elapsed}
@@ -7803,7 +7803,6 @@ movementLogState.Save=saveMovementLog;movementLogState.Copy=copyMovementLog;move
 env.WallahiMovementLog=movementLogState
 ensureStatusUI()
 if statusHeader and text~=lastStatusText then lastStatusText=text;statusHeader.Text=text end
-updateLogLayout()
 end
 local liveWatchLastPos=nil
 local liveWatchStill=0
@@ -7819,7 +7818,7 @@ if environment and environment.WallahiMovementWatchdog then pcall(function() env
 local okConn,conn=pcall(function()
 return RunService.Heartbeat:Connect(function()
 local now=os.clock()
-if now-liveWatchScanAt<.1 then return end
+if now-liveWatchScanAt<.15 then return end
 local scanDt=math.min(.5,now-liveWatchScanAt)
 liveWatchScanAt=now
 local okRoot,root=pcall(H.root)
@@ -33321,6 +33320,8 @@ convertHoney()
 end
 end
 autofarmLoop = function()
+local nextCoreAt=0
+local nextAuxAt=0
 while RunService.Heartbeat:Wait() do
 if state.debugCrabForce and not state.stop then
 if getHumanoid().Health == 0 then
@@ -33344,13 +33345,15 @@ else
 state.stopface = nil
 state.stopcollectionBusy = nil
 end
+local now=os.clock()
+if now>=nextCoreAt then
+nextCoreAt=now+0.05
 local n, O = pcall(function()
 if cfg.rbc.enabled then
 rbcAmuletCheck()
 end
 closePopups()
 v127()
-v134()
 end)
 if not n and O ~= "return" and not string.find(O, "invalid key to 'next'", 1, true) then
 state.coconutKillBusy = nil
@@ -33359,6 +33362,16 @@ state.stopface = nil
 task.wait()
 logger.warn(O)
 task.wait(1)
+end
+end
+if now>=nextAuxAt then
+nextAuxAt=now+0.12
+local okAux, errAux = pcall(v134)
+if not okAux and errAux ~= "return" and not string.find(tostring(errAux), "invalid key to 'next'", 1, true) then
+task.wait()
+logger.warn(errAux)
+task.wait(1)
+end
 end
 end
 end
