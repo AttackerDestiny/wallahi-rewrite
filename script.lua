@@ -1845,7 +1845,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-120-fps-pass", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-122-serial-work", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2332,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.120"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.122"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7647,254 +7647,7 @@ local floorBaseCache={}
 local floorCacheSize=0
 local corridorCache={}
 local corridorCacheSize=0
-local statusFrame,statusHeader,statusBody,statusScroll,statusLogLabel,lastStatusText,lastStatusAt,lastLogStatus=nil,nil,nil,nil,nil,nil,0,nil
-local logAutoScroll=false
-local movementLogLines={}
-local movementLogState={Lines=movementLogLines}
-local function movementLogText()
-return table.concat(movementLogLines,"\n")
-end
-local function saveMovementLog()
-local ok,write=pcall(function()return writefile end)
-if ok and type(write)=="function" then
-pcall(write,"wallahi_movement_log.txt",movementLogText().."\n")
-end
-end
-local function copyMovementLog()
-local ok,clip=pcall(function()return setclipboard end)
-if ok and type(clip)=="function" then pcall(clip,movementLogText()) end
-end
-local function updateLogLayout()
-if not statusScroll or not statusLogLabel then return end
-local width=math.max(160,(statusFrame and statusFrame.Size.X.Offset or 440)-26)
-local text=movementLogText()
-local ts=game:GetService("TextService")
-local size=ts:GetTextSize(text,13,Enum.Font.Code,Vector2.new(width,100000))
-local height=math.max(20,size.Y+8)
-statusLogLabel.Size=UDim2.new(0,width,0,height)
-statusLogLabel.Text=text
-statusScroll.CanvasSize=UDim2.new(0,width,0,height+8)
-if logAutoScroll then
-logAutoScroll=false
-statusScroll.CanvasPosition=Vector2.new(0,math.max(0,height-statusScroll.AbsoluteSize.Y))
-end
-end
-local function ensureStatusUI()
-if statusFrame and statusFrame.Parent then return end
-local atlasGui=_G.atlas
-if not atlasGui then return end
-local ok,existing=pcall(function()return atlasGui:FindFirstChild("WallahiMovementLog")or atlasGui:FindFirstChild("WallahiMovementStatus")end)
-if not ok then return end
-if existing then pcall(function()existing:Destroy()end);existing=nil end
-local okNew,builtFrame,builtHeader,builtScroll,builtLogLabel=pcall(function()
-local f=Instance.new("Frame")
-f.Name="WallahiMovementLog"
-f.Position=UDim2.new(0,20,0,140)
-f.Size=UDim2.new(0,440,0,260)
-f.BackgroundColor3=Color3.fromRGB(18,19,21)
-f.BackgroundTransparency=.08
-f.BorderSizePixel=0
-f.ClipsDescendants=true
-f.ZIndex=200
-local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,6);corner.Parent=f
-local title=Instance.new("Frame")
-title.Name="TitleBar";title.Active=true;title.Size=UDim2.new(1,0,0,24);title.BackgroundColor3=Color3.fromRGB(42,44,48);title.BorderSizePixel=0;title.ZIndex=210;title.Parent=f
-local titleLabel=Instance.new("TextLabel")
-titleLabel.BackgroundTransparency=1;titleLabel.Position=UDim2.new(0,8,0,0);titleLabel.Size=UDim2.new(1,-100,1,0)
-titleLabel.Font=Enum.Font.GothamBold;titleLabel.TextSize=13;titleLabel.TextColor3=Color3.fromRGB(245,245,245);titleLabel.TextXAlignment=Enum.TextXAlignment.Left;titleLabel.Text="Movement Log";titleLabel.TextColor3=Color3.fromRGB(255,255,255);titleLabel.ZIndex=215;titleLabel.Parent=title
-local function makeBtn(txt,posX,cb)
-local btn=Instance.new("TextButton")
-btn.BackgroundColor3=Color3.fromRGB(62,65,70);btn.BorderSizePixel=0;btn.Size=UDim2.new(0,36,0,18);btn.Position=UDim2.new(1,posX,0,3);btn.Font=Enum.Font.GothamBold;btn.TextSize=11;btn.TextColor3=Color3.fromRGB(255,255,255);btn.Text=txt;btn.ZIndex=216;btn.Parent=title
-btn.MouseButton1Click:Connect(cb)
-return btn
-end
-makeBtn("Copy",-78,function()copyMovementLog()end)
-makeBtn("Save",-40,function()saveMovementLog()end)
-local UIS=game:GetService("UserInputService")
-local dragging,draggingStart,draggingPos=false,nil,nil
-local resizing,resizeStart,resizeSize=false,nil,nil
-title.InputBegan:Connect(function(input)
-if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-dragging=true;draggingStart=input.Position;draggingPos=f.Position
-end
-end)
-local handle
-local function onInputChanged(input)
-if input.UserInputType~=Enum.UserInputType.MouseMovement and input.UserInputType~=Enum.UserInputType.Touch then return end
-if dragging then
-local delta=input.Position-draggingStart
-f.Position=UDim2.new(draggingPos.X.Scale,draggingPos.X.Offset+delta.X,draggingPos.Y.Scale,draggingPos.Y.Offset+delta.Y)
-elseif resizing then
-local delta=input.Position-resizeStart
-local w=math.max(260,resizeSize.X.Offset+delta.X)
-local h=math.max(140,resizeSize.Y.Offset+delta.Y)
-f.Size=UDim2.new(0,w,0,h)
-end
-end
-local function onInputEnded(input)
-if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-dragging=false;resizing=false
-end
-end
-local changedConn=UIS.InputChanged:Connect(onInputChanged)
-local endedConn=UIS.InputEnded:Connect(onInputEnded)
-f.Destroying:Connect(function()
-pcall(function()changedConn:Disconnect();endedConn:Disconnect()end)
-end)
-local header=Instance.new("TextLabel")
-header.Name="CurrentStatus";header.BackgroundTransparency=1;header.Position=UDim2.new(0,8,0,26);header.Size=UDim2.new(1,-16,0,40)
-header.Font=Enum.Font.Code;header.TextSize=13;header.TextColor3=Color3.fromRGB(255,255,255);header.TextXAlignment=Enum.TextXAlignment.Left;header.TextYAlignment=Enum.TextYAlignment.Top;header.TextWrapped=true;header.ZIndex=220;header.Parent=f
-local scroll=Instance.new("ScrollingFrame")
-scroll.Name="LogScroll";scroll.Position=UDim2.new(0,6,0,68);scroll.Size=UDim2.new(1,-12,1,-88);scroll.BackgroundColor3=Color3.fromRGB(12,13,15);scroll.BackgroundTransparency=0;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.ZIndex=205;scroll.Parent=f
-local logLabel=Instance.new("TextLabel")
-logLabel.BackgroundTransparency=1;logLabel.Position=UDim2.new(0,4,0,2);logLabel.Size=UDim2.new(1,-8,0,200)
-logLabel.Font=Enum.Font.Code;logLabel.TextSize=13;logLabel.TextColor3=Color3.fromRGB(255,255,255);logLabel.TextXAlignment=Enum.TextXAlignment.Left;logLabel.TextYAlignment=Enum.TextYAlignment.Top;logLabel.TextWrapped=true;logLabel.Text="";logLabel.ZIndex=206;logLabel.Parent=scroll
-handle=Instance.new("TextButton")
-handle.Name="ResizeHandle";handle.Active=true;handle.BackgroundTransparency=1;handle.Position=UDim2.new(1,-20,1,-20);handle.Size=UDim2.new(0,20,0,20);handle.Text="◢";handle.TextColor3=Color3.fromRGB(255,255,255);handle.Font=Enum.Font.GothamBold;handle.TextSize=13;handle.ZIndex=230;handle.Parent=f
-handle.InputBegan:Connect(function(input)
-if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-resizing=true;resizeStart=input.Position;resizeSize=f.Size
-end
-end)
-f:GetPropertyChangedSignal("Size"):Connect(function()updateLogLayout()end)
-f.Parent=atlasGui
-header.Text="Movement: idle"
-if #movementLogLines>0 then logLabel.Text=movementLogText() end
-return f,header,scroll,logLabel
-end)
-if okNew then statusFrame,statusHeader,statusScroll,statusLogLabel=builtFrame,builtHeader,builtScroll,builtLogLabel end
-end
-local function refreshStatus(report,override,force,note)
-local now=os.clock()
-if not force and now-lastStatusAt<.08 then return end
-lastStatusAt=now
-local status=override
-if not status then
-if report.Failure then status="BLOCKED: "..tostring(report.Failure)
-elseif report.Arrived then status="ARRIVED"
-elseif report.State=="waiting-movement-release" then status="WAITING RELEASE"
-elseif report.State=="planning" then status="PLANNING"
-elseif report.LastStall then status="REPLAN ("..tostring(report.LastStall)..")"
-elseif report.State=="tweening" then status="TWEENING"
-else status=string.upper(tostring(report.State or "idle")) end
-end
-local elapsed=report.StartedClock and math.max(0,now-report.StartedClock)or 0
-local text=string.format("Tween: %s | %s\nDest: %s | WP %s/%s\nSpeed: %.2f (base %.2f)\nStalls:%s Replans:%s Lifts:%s Jumps:%s Drops:%s",
-tostring(report.Method or "-"),status,tostring(report.Destination or "-"),tostring(report.Waypoint or 0),tostring(report.Waypoints or 0),
-tonumber(report.TweenSpeed) or 0,tonumber(report.BaseMovespeed) or 0,
-tostring(report.Stalls or 0),tostring(report.Replans or 0),tostring(report.HopLifts or 0),tostring(report.Jumps or 0),tostring(report.Drops or 0))
-local logKey=status.."|"..tostring(report.Method or "-").."|"..tostring(report.Destination or "-").."|"..string.format("%.2f/%.2f",tonumber(report.TweenSpeed)or 0,tonumber(report.BaseMovespeed)or 0)
-if logKey~=lastLogStatus then
-lastLogStatus=logKey
-local line=string.format("[%s +%.2fs] %s | %s | dest=%s wp=%s/%s speed=%.2f/%.2f stalls=%s replans=%s lifts=%s jumps=%s drops=%s%s",
-os.date("%H:%M:%S"),elapsed,tostring(report.Method or "-"),status,tostring(report.Destination or "-"),
-tostring(report.Waypoint or 0),tostring(report.Waypoints or 0),tonumber(report.TweenSpeed) or 0,tonumber(report.BaseMovespeed) or 0,
-tostring(report.Stalls or 0),tostring(report.Replans or 0),tostring(report.HopLifts or 0),tostring(report.Jumps or 0),tostring(report.Drops or 0),
-note and(" | "..tostring(note))or"")
-movementLogLines[#movementLogLines+1]=line
-logAutoScroll=true
-if #movementLogLines>300 then table.remove(movementLogLines,1) end
-updateLogLayout()
-end
-local env=type(getgenv)=='function'and getgenv()or _G
-env.WallahiMovementStatus={Method=report.Method,Status=status,Destination=report.Destination,Waypoint=report.Waypoint,Waypoints=report.Waypoints,TweenSpeed=report.TweenSpeed,BaseMovespeed=report.BaseMovespeed,Stalls=report.Stalls,Replans=report.Replans,HopLifts=report.HopLifts,Jumps=report.Jumps,Drops=report.Drops,Failure=report.Failure,Text=text,Elapsed=elapsed}
-movementLogState.Lines=movementLogLines
-movementLogState.Save=saveMovementLog;movementLogState.Copy=copyMovementLog;movementLogState.Text=movementLogText
-env.WallahiMovementLog=movementLogState
-ensureStatusUI()
-if statusHeader and text~=lastStatusText then lastStatusText=text;statusHeader.Text=text end
-end
-local liveWatchLastPos=nil
-local liveWatchStill=0
-local liveTweenStill=0
-local liveLastWalkSpeed=nil
-local liveWatchAt=0
-local liveWatchScanAt=0
-local liveWatchPhase=""
-local liveWatchConnection=nil
-do
-local environment=type(getgenv)=='function'and getgenv()or nil
-if environment and environment.WallahiMovementWatchdog then pcall(function() environment.WallahiMovementWatchdog:Disconnect() end) end
-local okConn,conn=pcall(function()
-return RunService.Heartbeat:Connect(function()
-local now=os.clock()
-if now-liveWatchScanAt<.15 then return end
-local scanDt=math.min(.5,now-liveWatchScanAt)
-liveWatchScanAt=now
-local okRoot,root=pcall(H.root)
-local okHum,hum=pcall(H.humanoid)
-if not okRoot or not okHum or not root or not hum or hum.Health<=0 then return end
-local pos=root.Position
-local moved=liveWatchLastPos==nil or (pos-liveWatchLastPos).Magnitude>=.06
-if moved then liveWatchStill=0 else liveWatchStill+=scanDt end
-liveWatchLastPos=pos
-liveWatchAt=now
-local align=root:FindFirstChild("WallahiTweenPathAlign")
-if align then
-if moved then liveTweenStill=0 else liveTweenStill+=scanDt end
-else
-liveTweenStill=0
-end
-local report=_G.AtlasWalkReport
-local okWalk,walkNow=pcall(function()return tonumber(hum.WalkSpeed)end)
-if okWalk and walkNow and walkNow==walkNow and walkNow>0 then
-if liveLastWalkSpeed==nil or math.abs(walkNow-liveLastWalkSpeed)>=.01 then
-liveLastWalkSpeed=walkNow
-if report and report.Method and not align then
-local m=tostring(report.Method)
-if m=="TweenPathGliderSpeed"or m=="TweenPathAlignPos"or m=="Tween Path"or m=="Tween Path + Glider"then
-report.BaseMovespeed=walkNow
-if m=="TweenPathGliderSpeed"then
-report.TweenSpeed=math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
-else
-report.TweenSpeed=math.clamp(walkNow*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
-end
-local liveOverride=nil
-if liveWatchPhase=="idle"then liveOverride="IDLE/FARMING"
-elseif liveWatchPhase=="farming"then liveOverride="FARMING"
-elseif liveWatchPhase=="planningstall"then liveOverride="STALLED" end
-refreshStatus(report,liveOverride,true,"live speed sync "..string.format("%.2f",report.TweenSpeed).."/"..string.format("%.2f",walkNow))
-end
-end
-end
-end
-local phase=""
-if align and liveTweenStill>=.4 then phase="stalled"
-elseif report and report.State=="waiting-route" then phase="waiting"
-elseif report and report.State=="blocked" then phase="blocked"
-elseif report and report.State=="walking" then phase="walking"
-elseif report and report.State=="tweening" and not align and(report.Shortcut==nil or report.Shortcut=="") and liveWatchStill>=1.5 then phase="planningstall"
-elseif report and report.State=="arrived" and not align then
-if H.cfg and H.cfg.autofarm and H.cfg.autofarm.enabled then
-if liveWatchStill>=2 then phase="idle" else phase="farming" end
-else phase="arrived" end
-elseif align then phase="tweening"
-end
-if phase~=liveWatchPhase then
-liveWatchPhase=phase
-if phase=="stalled" then
-refreshStatus(report or {State="tweening"},string.format("STALLED %.2fs",liveTweenStill),true,"live-watchdog at "..tostring(math.floor(pos.X))..","..tostring(math.floor(pos.Y))..","..tostring(math.floor(pos.Z)))
-elseif phase=="waiting" then
-refreshStatus(report,"ROUTE UNAVAILABLE",true,tostring(report.Failure or "no accessible route"))
-elseif phase=="blocked" then
-refreshStatus(report,nil,true,"live-watchdog")
-elseif phase=="walking" or phase=="arrived" or phase=="tweening" then
-refreshStatus(report,nil,true)
-elseif phase=="planningstall" then
-refreshStatus(report,"STALLED",true,"no active tween for "..string.format("%.2f",liveWatchStill).."s at "..tostring(math.floor(pos.X))..","..tostring(math.floor(pos.Y))..","..tostring(math.floor(pos.Z)))
-elseif phase=="idle" then
-refreshStatus(report or {State="arrived"},string.format("IDLE/FARMING"),true,"stationary "..tostring(math.floor(pos.X))..","..tostring(math.floor(pos.Y))..","..tostring(math.floor(pos.Z)))
-elseif phase=="farming" then
-refreshStatus(report,"FARMING",true,"live movement")
-end
-end
-end)
-end)
-if okConn and conn then
-liveWatchConnection=conn
-if environment then environment.WallahiMovementWatchdog=conn end
-end
-end
+local function refreshStatus() end
 local floorParams=RaycastParams.new()
 floorParams.FilterType=Enum.RaycastFilterType.Exclude
 floorParams.RespectCanCollide=true
@@ -28940,12 +28693,18 @@ end
 end
 end
 end
+local mobAttempt={}
 local function v131(v132, v133)
 local spawner = monsterSpawners[v132]
 local v135 = monsterSpawners[v133]
 if not spawner or mobCooldown(spawner) then
 return
 end
+local attemptNow = os.clock()
+if mobAttempt[spawner.Name] and attemptNow - mobAttempt[spawner.Name] < 8 then
+return
+end
+mobAttempt[spawner.Name] = attemptNow
 local cactusField = spawner.Name == "WerewolfCave" and workspace.FlowerZones["Cactus Field"] or getFieldAt(spawner.Position)
 if not cactusField or not availableFields[cactusField.Name] then
 logger.log("No field found for", cactusField.Name, "or field not unlocked")
@@ -28961,6 +28720,13 @@ local v138 = 0
 local v139 = string.find(spawner.Name, "ForestMantis") ~= nil
 local now, v140, v141 = os.clock()
 local v142 = {}
+local function cancelTrackers()
+for _, v143 in ipairs({ spawner, v135 }) do
+if v143 then
+threads:Cancel(v143.Name)
+end
+end
+end
 for _, v143 in ipairs({ spawner, v135 }) do
 table.insert(v142, v143.MonsterType)
 v138 += 1
@@ -28991,7 +28757,8 @@ end
 reportStatus(3)
 setField(cactusField.Name)
 logger.log("Killing", table.concat(v142, ", "))
-while getFieldAt(getRootPart().Position) ~= currentField and os.clock() - now < 30 do
+local arrived = getFieldAt(getRootPart().Position) == currentField
+while not arrived and os.clock() - now < 30 do
 if not RunService.Heartbeat:Wait() then
 break
 end
@@ -29000,6 +28767,12 @@ if not ok and result ~= "return" then
 task.wait()
 logger.warn(result)
 end
+arrived = getFieldAt(getRootPart().Position) == currentField
+end
+if not arrived then
+setTimer(spawner.Name, os.time() + 60)
+cancelTrackers()
+return
 end
 local now2 = os.clock()
 while not v141 and os.clock() - now2 < 2 do
@@ -29007,15 +28780,21 @@ RunService.Heartbeat:Wait()
 end
 if not v141 then
 setTimer(spawner.Name, os.time() + 300)
+cancelTrackers()
 return
 end
-local exitTo = nil
-while true do
-if v137 ~= v138 and os.clock() - now2 < 30 then
-if not RunService.Heartbeat:Wait() then
-exitTo = 1
+local huntStart = os.clock()
+local timedOut = false
+while os.clock() - huntStart < 120 do
+if v137 >= v138 then
 break
-elseif getFieldAt(getRootPart().Position) == cactusField then
+end
+if not RunService.Heartbeat:Wait() then
+break
+end
+if getFieldAt(getRootPart().Position) ~= cactusField then
+pcall(goToField)
+else
 if v139 then
 if not v140 or v140 == "left" then
 walkTo(cactusField.Position - Vector3.new(0, 0, 15), true, 8)
@@ -29028,29 +28807,24 @@ end
 task.wait(0.5)
 disableJumpRequests()
 task.wait(1)
-continue
-end
-break
-else
-exitTo = 1
-break
 end
 end
-if exitTo ~= 1 then
-return
+if v137 < v138 then
+timedOut = true
+setTimer(spawner.Name, os.time() + 60)
 end
-for _, v143 in pairs({ spawner, v135 }) do
-threads:Cancel(v143.Name .. "pos")
-threads:Cancel(v143.Name .. "timer")
-end
+cancelTrackers()
 for _, v143 in pairs(v136) do
 local stats = discord.stats
 stats["Total Bug Kills"] = stats["Total Bug Kills"] + 1
 farmFor({ ignoreprio = true, loot2 = true, loot = true, origin = v143, range = 25 }, 9)
 end
-return true
+return not timedOut
 end
 v128 = function()
+if state.mobHuntBusy then return end
+state.mobHuntBusy = true
+local wallahiMobOk, wallahiMobErr = pcall(function()
 if not ((not cfg.puffshrooms.enabled or not findPuffshroom()) and (not cfg.sprouts.enabled or not findSprout())) then
 return
 end
@@ -29088,6 +28862,9 @@ end
 if not (not combat.killLadybug or not (bees >= 5)) then
 v131("Ladybug Bush 2", "Ladybug Bush 3")
 end
+end)
+state.mobHuntBusy = nil
+if not wallahiMobOk then error(wallahiMobErr, 0) end
 end
 questData = {
 bond = {
@@ -29514,13 +29291,25 @@ done=true;c:Disconnect();event:Destroy();return gameGui.Dialog.Visible
 end,
 changed=function()questData.data=nil;questData.data2=nil;questData.time=nil end,
 report=function(label,state)nativeNPCReport.Dialogs[label]={State=state,At=os.time()}end})
+local claimCooldown={}
+local function wallahiTryClaim(name)
+if not name then return end
+local untilTime = claimCooldown[name]
+if untilTime and os.clock() < untilTime then return end
+local ok, result = pcall(v132, name)
+if ok and result then
+claimCooldown[name] = nil
+else
+claimCooldown[name] = os.clock() + 20
+end
+end
 v129 = function(options)
 local popStarAura = cfg.autofarm.autopopstar and (buffs["Pop Star Aura"] or buffs["Tidal Surge"]) or cfg.autofarm.autoscorchingstar and buffs["Scorching Star Aura"] or cfg.autofarm.autogummystar and buffs["Gummy Star Aura"]
 if not popStarAura and cfg.autoquest.claim2 then
 for k in pairs(cfg.autoquest.claim2) do
 if k ~= "Bee Bear" then
 if k == "Brown Bear" or k == "Black Bear" or k == "Mother Bear" or not ((k ~= "Spirit Bear" or state.bees ~= 35) and (k ~= "Onett" or not (state.bees >= 30)) and not ((k == "Polar Bear" or k == "Honey Bee") and state.bees >= 15 or not ((k ~= "Dapper Bear" or not (not not (state.bees >= 10) and state.dapper)) and (k ~= "Riley Bee" or not (not not (state.bees >= 15) and state.redhq)) and (k ~= "Bucko Bee" or not state.bluehq) and (k ~= "Science Bear" or not (state.bees >= 10)) and (k ~= "Panda Bear" or not (state.bees >= 5))))) then
-v132(k)
+wallahiTryClaim(k)
 end
 else
 if not questData.beebear then
@@ -29534,7 +29323,7 @@ end
 if not questData.beebear then
 cfg.autoquest.claim2[k] = nil
 else
-v132(questData.beebear)
+wallahiTryClaim(questData.beebear)
 end
 end
 end
