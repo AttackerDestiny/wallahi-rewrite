@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-136-firefly-perf-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-137-lowfps-recovery", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.136"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.137"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7570,10 +7570,20 @@ end
 report.ShortcutLandingConfirmed=true
 continue
 end
-local h=H.humanoid();local begin=H.clock();local limit=math.min(45,8+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2)
+local h=H.humanoid();local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
 if kind=='Jump'or kind=='Jump1'or kind=='Night'then
-local untilTime=H.clock()+4
-while h.FloorMaterial==Enum.Material.Air do check();assert(H.clock()<untilTime,'Jump landing not confirmed');H.wait()end
+local untilTime=H.clock()+8
+local airSince=H.clock()
+while h.FloorMaterial==Enum.Material.Air do
+check()
+if H.clock()-airSince>=.6 then
+pcall(function() h:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+pcall(function() h:Move(Vector3.zero,false) end)
+airSince=H.clock()
+end
+assert(H.clock()<untilTime,'Jump landing not confirmed')
+H.wait()
+end
 if flat(w.Position)>4 or H.root().Position.Y<w.Position.Y-2 then
 local d=w.Position-H.root().Position;d=Vector3.new(d.X,0,d.Z)
 if d.Magnitude>.1 then h:Move(d*(1/d.Magnitude),false)end
@@ -7666,7 +7676,7 @@ end)
 finishGlide();desired=nil
 if attemptOk then break end
 local msg=tostring(attemptErr)
-if msg=="Walk superseded"or msg=="return"or string.find(msg,"Access blocked",1,true)or string.find(msg,"Character changed",1,true)or string.find(msg,"No accessible",1,true)or H.clock()-started>175 or attempts>=4 then error(attemptErr,0) end
+if msg=="Walk superseded"or msg=="return"or string.find(msg,"Access blocked",1,true)or string.find(msg,"Character changed",1,true)or string.find(msg,"No accessible",1,true)or H.clock()-started>175 or attempts>=6 then error(attemptErr,0) end
 report.Replans=(report.Replans or 0)+1
 report.LastRecovery=msg
 pcall(function()H.humanoid():Move(Vector3.zero,false)end)
