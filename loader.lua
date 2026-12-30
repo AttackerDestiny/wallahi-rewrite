@@ -6,13 +6,13 @@ if env.WallahiLoaderActive then
 end
 assert(not _G.loading,"[wallahi] Atlas is already loading or a previous startup was interrupted. Use a clean session; another copy was not launched.")
 assert(not _G.atlas,"[wallahi] Atlas is already present. Unload it normally or use a clean session before switching builds.")
-local record={Build="visible-walk-103-route-edge-nostall",State="downloading",StartedAt=os.clock()}
+local record={Build="visible-walk-105-toggle-clean",State="downloading",StartedAt=os.clock()}
 env.WallahiLoader=record
 env.WallahiLoaderActive=true
 local ok,why=pcall(function()
     local compiler=loadstring or load
     assert(type(compiler)=="function","Executor does not expose a Luau compiler")
-    local source=game:HttpGet("https://raw.githubusercontent.com/AttackerDestiny/wallahi/main/script.lua?reload="..tostring(os.time()),true)
+    local source=game:HttpGet("https://raw.githubusercontent.com/AttackerDestiny/wallahi-rewrite/main/script.lua?reload="..tostring(os.time()),true)
     assert(type(source)=="string"and source:find("Wallahi cooperative startup scheduler",1,true),"Downloaded source is missing the cooperative startup build")
     record.State="compiling"
     local chunk=assert(compiler(source))

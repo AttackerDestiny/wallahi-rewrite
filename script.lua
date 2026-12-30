@@ -1901,7 +1901,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-103-route-edge-nostall", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-105-toggle-clean", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2469,7 +2469,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.103"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.105"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -3548,6 +3548,10 @@ do
 						if callback then
 							callback(isOn)
 						end
+
+						if state and state.onFeatureToggle then
+							pcall(state.onFeatureToggle, text, configKey, isOn, configSource)
+						end
 					end
 				end)
 
@@ -3563,6 +3567,10 @@ do
 
 					if callback then
 						callback(isOn)
+					end
+
+					if state and state.onFeatureToggle then
+						pcall(state.onFeatureToggle, text, configKey, isOn, configSource)
 					end
 				end
 
@@ -61540,6 +61548,7 @@ do
 							scanCoconutCrab()
 							if v131 or anyCrab then break end
 							if debugCrabOnly and (not state.debugCrabForce or state.stop) then break end
+							if not debugCrabOnly and not cfg.combat.killcrab then break end
 							if not RunService.Heartbeat:Wait() then break end
 						end
 						if not v131 and anyCrab then v131 = anyCrab; v132 = anyCrabRoot end
@@ -61623,7 +61632,7 @@ do
 						local airSince=nil
 						local glideOpenedAt=nil
 						local gliderUsedThisJump=false
-						while not (not v131.Parent or getHumanoid().Health == 0) do
+						while not (not v131.Parent or getHumanoid().Health == 0 or (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab)) do
 							local frameDt = RunService.Heartbeat:Wait()
 							local testDelay=tonumber(getgenv().WallahiFightTestDelay)
 							if testDelay and testDelay>0 then task.wait(testDelay) end
@@ -61942,6 +61951,19 @@ do
 							end
 						end
 
+						if debugCrabOnly and not state.debugCrabForce then
+							state.coconutKillBusy = nil
+							state.stopcollectionBusy = nil
+							debugCrab.State = "debug-off"
+							return
+						end
+						if not debugCrabOnly and not cfg.combat.killcrab then
+							state.coconutKillBusy = nil
+							state.stopcollectionBusy = nil
+							debugCrab.State = "stopped"
+							return
+						end
+
 						local endChar=localPlayer.Character
 						if endChar and (endChar:FindFirstChild("Glider") or getRootPart():FindFirstChild("SteeringVelocity")) then
 							local press=fightGliderPress(endChar)
@@ -61962,6 +61984,9 @@ do
 					stats["Total Boss Kills"] = stats["Total Boss Kills"] + 1
 
 					while os.clock() - now < 40 do
+						if (debugCrabOnly and not state.debugCrabForce) or (not debugCrabOnly and not cfg.combat.killcrab) then
+							break
+						end
 						if not RunService.Heartbeat:Wait() then
 							break
 						end
@@ -67516,6 +67541,12 @@ end
 			if state.debugCrabForce and not state.stop then
 				-- Debug Auto Kill Crab: only the coconut crab fight runs, every other
 				-- job (farm, RBC, toys, quests, conversion) is ignored.
+				if getHumanoid().Health == 0 then
+					localPlayer.CharacterAdded:Wait()
+					task.wait(1)
+					state.coconutKillBusy = nil
+					state.stopcollectionBusy = nil
+				end
 				local n, O = pcall(v127)
 
 				if not n and O ~= "return" and not string.find(O, "invalid key to 'next'", 1, true) then
@@ -67544,12 +67575,46 @@ end
 				end)
 
 				if not n and O ~= "return" and not string.find(O, "invalid key to 'next'", 1, true) then
+					state.coconutKillBusy = nil
+					state.stopcollectionBusy = nil
+					state.stopface = nil
 					task.wait()
 					logger.warn(O)
 					task.wait(1)
 				end
 			end
 		end
+	end
+
+	-- A switch that changes a live task takes effect on the same frame: cancel the old
+	-- worker (which may be yielding inside a long boss loop or route) and start a fresh
+	-- one that reads the new config from the top.
+	state.restartAutofarm = function()
+		if not state or state.stop then return end
+		if not (cfg.autofarm.enabled or state.debugCrabForce) then return end
+		state.coconutKillBusy = nil
+		state.stopcollectionBusy = nil
+		state.stopface = nil
+		state.crabRetryAt = nil
+		state.crabBlockedCharacter = nil
+		state.crabAbort = nil
+		local dbg = getgenv().WallahiCrabStatus
+		if dbg then dbg.State = "restarting" end
+		threads:Cancel("Autofarm")
+		stopMovement()
+		if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
+			threads:Add("Autofarm", autofarmLoop)
+		end
+	end
+
+	state.onFeatureToggle = function(text, key, isOn, source)
+		if not state or state.stop then return end
+		if text == "Autofarm" or text == "Stop Everything" or key == "debugautokillcrab" then return end
+		-- Pure UI / anti-lag / console switches have their own callbacks and must not interrupt movement.
+		if type(source) == "string" and (source == "misc" or source == "antilag" or source == "detected" or source == "webhook") then return end
+		if not threads:Get("Autofarm") then return end
+		if not (cfg.autofarm.enabled or state.debugCrabForce) then return end
+		state.restartAutofarm()
 	end
 end
 
@@ -67649,8 +67714,12 @@ threads:Add("antistuck", function()
 			if threads:Get("Autofarm") then
 				threads:Cancel("Autofarm")
 				stopMovement()
+				state.coconutKillBusy = nil
+				state.stopcollectionBusy = nil
+				state.stopface = nil
+				state.crabRetryAt = nil
 
-				if not state.stop and not (not cfg.autofarm.enabled or threads:Get("Autofarm")) then
+				if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
 					threads:Add("Autofarm", autofarmLoop)
 				end
 			end
@@ -67709,11 +67778,20 @@ do
 					return
 				end
 
-				if not (not cfg.autofarm.enabled or threads:Get("Autofarm")) then
+				state.coconutKillBusy = nil
+				state.stopcollectionBusy = nil
+				state.stopface = nil
+				state.crabRetryAt = nil
+				if (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm") then
 					threads:Add("Autofarm", autofarmLoop)
 				end
 			end
 		else
+			state.coconutKillBusy = nil
+			state.stopcollectionBusy = nil
+			state.stopface = nil
+			state.crabRetryAt = nil
+			state.crabAbort = true
 			threads:Cancel("Autofarm")
 			stopMovement()
 		end
@@ -68055,9 +68133,13 @@ do
 				fieldIntervalSlider.SetVisible(false)
 
 				Farming.AddSwitch("Autofarm", function(n)
+					state.coconutKillBusy = nil
+					state.stopcollectionBusy = nil
+					state.stopface = nil
+					state.crabRetryAt = nil
 					if n and not state.stop and not threads:Get("Autofarm") then
 						threads:Add("Autofarm", autofarmLoop)
-					elseif not n and threads:Get("Autofarm") then
+					elseif not n and threads:Get("Autofarm") and not state.debugCrabForce then
 						threads:Cancel("Autofarm")
 						stopMovement()
 					end
@@ -70353,7 +70435,10 @@ more accurate dodging]],
                         if threads:Get("Autofarm")then
                             threads:Cancel("Autofarm")
                             stopMovement()
-                            if not state.stop and cfg.autofarm.enabled and not threads:Get("Autofarm")then
+                            state.coconutKillBusy=nil
+                            state.stopcollectionBusy=nil
+                            state.stopface=nil
+                            if not state.stop and (cfg.autofarm.enabled or state.debugCrabForce) and not threads:Get("Autofarm")then
                                 threads:Add("Autofarm",autofarmLoop)
                             end
                         end
@@ -70618,11 +70703,28 @@ more accurate dodging]],
 
 				Debug.AddSwitch("Debug Auto Kill Crab", function(enabled)
 					state.debugCrabForce = enabled and true or nil
+					local dbg = getgenv().WallahiCrabStatus
+					if dbg then dbg.State = enabled and "starting" or "debug-off" end
+					-- A cancelled or interrupted fight can leave these set; clear them every flip.
+					state.coconutKillBusy = nil
+					state.stopcollectionBusy = nil
+					state.stopface = nil
+					state.crabRetryAt = nil
+					state.crabBlockedCharacter = nil
+					state.crabAbort = nil
 
 					if enabled then
 						logger.log("Debug Auto Kill Crab: forcing coconut crab only")
-
-						if not threads:Get("Autofarm") then
+						-- Restart the worker so the debug branch runs on this frame, even if the old fight was still yielding.
+						threads:Cancel("Autofarm")
+						stopMovement()
+						if not state.stop then
+							threads:Add("Autofarm", autofarmLoop)
+						end
+					else
+						threads:Cancel("Autofarm")
+						stopMovement()
+						if not state.stop and cfg.autofarm.enabled then
 							threads:Add("Autofarm", autofarmLoop)
 						end
 					end
