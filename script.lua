@@ -1426,10 +1426,19 @@ local input = {}
 local logger = {}
 local jobState = { active = {} }
 local jobScopes = {}
+local function cancelJobsForThread(thread)
+if not thread then return end
+for name, owner in pairs(jobState.active) do
+if type(owner) == "table" and owner.owner == thread then
+jobState.active[name] = nil
+end
+end
+jobScopes[thread] = nil
+end
 local function runJobScope(tag, fn, ...)
 local co = coroutine.running()
 local prev = jobScopes[co]
-local scope = { names = {} }
+local scope = { names = {}, owner = co }
 jobScopes[co] = scope
 local results = table.pack(pcall(fn, ...))
 jobScopes[co] = prev
@@ -1886,7 +1895,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-141-runtime-snapshot", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-142-job-cancel-cleanup", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2145,6 +2154,7 @@ end
 threads.Add = function(manager, threadId, callback)
 local old = manager.list[threadId]
 if old then
+cancelJobsForThread(old)
 pcall(function()
 task.cancel(old)
 end)
@@ -2179,6 +2189,7 @@ end
 threads.Cancel = function(manager, threadId)
 local thread = manager.list[threadId]
 if thread then
+cancelJobsForThread(thread)
 pcall(function()
 task.cancel(thread)
 end)
@@ -2187,6 +2198,7 @@ end
 end
 threads.CancelAll = function(manager)
 for _, thread in pairs(manager.list) do
+cancelJobsForThread(thread)
 pcall(function()
 task.cancel(thread)
 end)
@@ -2373,7 +2385,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.141"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.142"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
