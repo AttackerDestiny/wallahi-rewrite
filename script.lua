@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-130-conversion-log-fix", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-131-jump-stairs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.130"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.131"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7605,12 +7605,7 @@ local direction=w.Position-H.root().Position;direction=Vector3.new(direction.X,0
 local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'
 local wasAir=h.FloorMaterial==Enum.Material.Air
 if directed and wasAir then report.JumpMaxY=math.max(report.JumpMaxY or H.root().Position.Y,H.root().Position.Y)end
-if directed and wasAir then
-if flat(w.Position)>.75 and direction.Magnitude>.1 then
-local aim=w.Position+direction*(4/direction.Magnitude)
-H.gate(H.root().Position,aim,kind);h:MoveTo(aim)
-else h:MoveTo(w.Position)end
-elseif glide then h:MoveTo(w.Position)end
+if (directed and wasAir) or glide then h:MoveTo(w.Position) end
 H.wait();check();assert(H.character()==character and h.Health>0,'Character changed during walking')
 local now=H.clock()
 local gap=now-last
@@ -8762,25 +8757,11 @@ local horizontal=flatDistance(startRoot,landing)
 local needJump=horizontal>4 or landing.Y>startRoot.Y+2
 if needJump then
 H.gate(H.root().Position,point,'Jump')
-local direction=landing-startRoot
-direction=Vector3.new(direction.X,0,direction.Z)
-if direction.Magnitude>.1 then
-hum:Move(direction*(1/direction.Magnitude),false)
-end
-hum:MoveTo(landing)
-local settleDeadline=H.clock()+.5
-local groundedSince=H.clock()
-while H.clock()-groundedSince<.15 do
-check()
-assert(H.character()==character and hum.Health>0,'Character changed during Tween Path jump')
-H.wait()
-if hum.FloorMaterial==Enum.Material.Air then groundedSince=H.clock()end
-assert(H.clock()<settleDeadline,'Jump ground recovery not confirmed')
-end
 local jumped,takeoffY=nativeJumpTakeoff(character,hum,2)
 assert(jumped,'Native jump takeoff not observed')
 report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
 report.JumpStartY=takeoffY
+hum:MoveTo(landing)
 end
 local deadline=H.clock()+18
 local maxY=H.root().Position.Y
