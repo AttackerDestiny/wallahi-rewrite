@@ -1914,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-149-blender-quest-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-150-blender-planter-guards", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.149"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.150"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -23725,9 +23725,9 @@ end
 if not planterInfo.timers[waxType] then
 planterInfo.timers[waxType] = {}
 end
+harvestPlanter(trackedPlanter)
 planterInfo.timers[waxType][trackedPlanter.name] = os.time()
 writefile("atlasplanters-" .. localPlayer.Name .. ".json", HttpService:JSONEncode(planterInfo.timers))
-harvestPlanter(trackedPlanter)
 end
 end
 end
@@ -24858,13 +24858,16 @@ local playerCache = gameApi:Cache()
 local blenderState = playerCache.BlenderState
 if blenderState then
 local recipeInfo = secureCall(gameApi.Blender, blenderState.Recipe)
+if type(recipeInfo)~="table" or type(recipeInfo.Time)~="number" or recipeInfo.Time<=0 then return false end
+local activeCount=tonumber(blenderState.Count) or 0
+if activeCount<=0 then return false end
 local floor = math.floor
 local clamp = math.clamp
 local baseElapsed = playerCache.PlaytimeAtLoad + (playerCache.OfflineProgressTime or 0)
 local loadTime = playerCache.LoadTime
 local startTime = blenderState.StartTime
-if not (blenderState.Count <= floor(clamp((baseElapsed + (workspace:GetServerTimeNow() - loadTime) - startTime) / (blenderState.Count * recipeInfo.Time), 0, 1) * blenderState.Count)) then
-local totalTime = blenderState.Count * recipeInfo.Time
+if not (activeCount <= floor(clamp((baseElapsed + (workspace:GetServerTimeNow() - loadTime) - startTime) / (activeCount * recipeInfo.Time), 0, 1) * activeCount)) then
+local totalTime = activeCount * recipeInfo.Time
 local baseElapsed2 = playerCache.PlaytimeAtLoad + (playerCache.OfflineProgressTime or 0)
 local loadTime2 = playerCache.LoadTime
 local startTime2 = blenderState.StartTime
@@ -24872,7 +24875,7 @@ local remainingTime = totalTime - (baseElapsed2 + (workspace:GetServerTimeNow() 
 setTimer("Blender", os.time() + remainingTime)
 return false
 end
-jobStart("Claiming x" .. blenderState.Count, blenderState.Recipe, "from Blender")
+jobStart("Claiming x" .. activeCount, blenderState.Recipe, "from Blender")
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
 gameApi:Event("BlenderCommand", "StopOrder")
 gameApi:CacheSet("BlenderState", nil)
@@ -24884,6 +24887,7 @@ return false
 end
 if type(count)~="number" or count<=0 then return false end
 local recipeInfo = secureCall(gameApi.Blender, recipe)
+if type(recipeInfo)~="table" or type(recipeInfo.Ingredients)~="table" or type(recipeInfo.Time)~="number" or recipeInfo.Time<=0 then return false end
 local requiredIngredients = {}
 local missingIngredients = {}
 for _, ingredient in ipairs(recipeInfo.Ingredients) do
@@ -24899,12 +24903,14 @@ if cfg.toys.progblender then
 jobStart(logPrefix, "Crafting x" .. count, recipe)
 logger.log(logPrefix, "Missing x" .. missingIngredient.Amount, missingIngredient.Type)
 end
+local timerBefore=getTimer("Blender")
 local handledMissing=false
 if locations.blender[missingIngredient.Type] then
 handledMissing=useBlender(missingIngredient.Type, missingIngredient.Amount, speedUp, logPrefix, false, depth+1)==true
 end
-if not handledMissing then setTimer("Blender", os.time() + 15) end
-return handledMissing
+local timerChanged=getTimer("Blender")~=timerBefore
+if not handledMissing and not timerChanged then setTimer("Blender", os.time() + 15) end
+return handledMissing or timerChanged
 end
 jobStart(logPrefix, "Crafting x" .. count, recipe)
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
@@ -24913,7 +24919,7 @@ if BlenderCommand then
 local craftTime = recipeInfo.Time * count
 setTimer("Blender", os.time() + craftTime)
 gameApi:CacheSet("BlenderState", BlenderCommand)
-if not (not speedUp or not inventory:Has({ Ticket = count / recipeInfo.AutoCompletePerTicket })) then
+if speedUp and type(recipeInfo.AutoCompletePerTicket)=="number" and recipeInfo.AutoCompletePerTicket>0 and inventory:Has({ Ticket = math.ceil(count / recipeInfo.AutoCompletePerTicket) }) then
 gameApi:Event("BlenderCommand", "SpeedUpOrder")
 end
 return true
@@ -29983,7 +29989,7 @@ task.wait(0.25)
 local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool and previousCollector then
+if not autoquest.oldtool and previousCollector and previousCollector ~= v134.Tool then
 autoquest.oldtool=previousCollector
 saveConfig()
 end
@@ -30175,7 +30181,7 @@ task.wait(0.25)
 local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool and previousCollector then
+if not autoquest.oldtool and previousCollector and previousCollector ~= v134.Tool then
 autoquest.oldtool=previousCollector
 saveConfig()
 end
@@ -30362,7 +30368,7 @@ task.wait(0.25)
 local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool and previousCollector then
+if not autoquest.oldtool and previousCollector and previousCollector ~= v134.Tool then
 autoquest.oldtool=previousCollector
 saveConfig()
 end
@@ -33589,7 +33595,7 @@ if not ok then
 warn(timers)
 ui.Notify("Timers Error", "Failed to load planter monthly timers")
 else
-planterInfo.timers = timers
+if type(timers) == "table" then planterInfo.timers = timers else planterInfo.timers = {} end
 end
 end
 do
