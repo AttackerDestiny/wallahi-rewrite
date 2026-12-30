@@ -1914,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-145-hotpath-cache-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-146-sticker-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.145"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.146"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -23080,7 +23080,7 @@ while RunService.Heartbeat:Wait() do
 local faceNow=os.clock()
 if faceNow<nextFaceAt then continue end
 nextFaceAt=faceNow+0.08
-if not cfg.face.fires then state.stopdig=nil end
+if not cfg.face.fires or cfg.face.refresh then state.stopdig=nil end
 if not cfg.autofarm.enabled or not (not state.stop and not state.stopface) then
 if not state.questgyro and state.gyro then
 state.gyro:Destroy()
@@ -25833,11 +25833,16 @@ if ok then
 stickerPrinter("Sticker Printer")
 end
 end
-if cfg.toys.hiddenstickers then
+if cfg.toys.hiddenstickers and os.clock() >= (state.nextStickerAt or 0) then
 local closestSticker = nil
+local stickerNow = os.clock()
 for k in pairs(tracked.stickers) do
+if typeof(k) == "Instance" and k.Parent then
+local blocked = state.stickerBlocked and state.stickerBlocked[k]
+if not blocked or stickerNow >= blocked then
 if not ((k.Position - Vector3.new(96, 30, 595)).magnitude < 300) then
-if k.ClickDetector.MaxActivationDistance > 0 then
+local click = k:FindFirstChild("ClickDetector")
+if click and click.MaxActivationDistance > 0 then
 local distance = distanceTo(k.Position)
 if not closestSticker or distance < closestSticker.d then
 closestSticker = { d = distance, v = k }
@@ -25847,28 +25852,42 @@ else
 tracked.stickers[k] = nil
 end
 end
+else
+tracked.stickers[k] = nil
+end
+end
 if closestSticker then
 local stickerPart = closestSticker.v
+local click = stickerPart:FindFirstChild("ClickDetector")
+if click then
+state.nextStickerAt = os.clock() + 5
 jobStart("Collecting Hidden Sticker")
 local reachedSticker = false
-for i = 1, 4 do
+for i = 1, 2 do
 if not reachedSticker then
 pcall(travelTo, stickerPart.Position,"Sticker")
-reachedSticker = distanceTo(stickerPart.Position) < 5
+reachedSticker = stickerPart.Parent ~= nil and distanceTo(stickerPart.Position) < 5
+if not reachedSticker and i < 2 then task.wait(0.25) end
 end
 end
-if not reachedSticker then
-tracked.stickers[stickerPart] = nil
-error("return", 0)
-end
+if reachedSticker and click.Parent then
 local now = os.clock()
-fireclickdetector(stickerPart.ClickDetector, 5)
-while not (not stickerPart.Parent or not (os.clock() - now < 2)) do
+pcall(fireclickdetector, click, 5)
+while stickerPart.Parent and os.clock() - now < 2 do
 RunService.Heartbeat:Wait()
 end
 task.wait(1)
 tracked.stickers[stickerPart] = nil
-error("return", 0)
+state.nextStickerAt = os.clock() + 5
+else
+tracked.stickers[stickerPart] = nil
+state.stickerBlocked = state.stickerBlocked or {}
+state.stickerBlocked[stickerPart] = os.clock() + 45
+state.nextStickerAt = os.clock() + 2
+end
+else
+tracked.stickers[stickerPart] = nil
+end
 end
 end
 if bees >= 30 and not (not cfg.memorymatch.night and v139 ~= "Match" or not (not not (value > 5000000) and (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and (false or not not (getHumanoid().WalkSpeed <= 50)))) then
@@ -27228,7 +27247,7 @@ break
 end
 end
 if exitTo ~= 1 then
-logger.warn(text, color)
+logger.warn(text)
 return
 end
 if not v122 then
