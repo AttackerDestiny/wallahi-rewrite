@@ -848,6 +848,10 @@ satisfying = { "Pumpkin Patch", "Pineapple Patch", "Sunflower Field" },
 motivating = { "Rose Field", "Spider Field", "Stump Field", "Mushroom Field" },
 timers = {},
 planters = {
+["Paper Planter"] = {
+GrowthFields = {},
+NectarTypes = { satisfying = 0.75, comforting = 0.75, invigorating = 0.75, refreshing = 0.75, motivating = 0.75 },
+},
 ["Plastic Planter"] = {
 GrowthFields = {},
 NectarTypes = { satisfying = 1, comforting = 1, invigorating = 1, refreshing = 1, motivating = 1 },
@@ -1228,7 +1232,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-156-starter-key-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-157-paper-planter-progression", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1715,7 +1719,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.156"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.157"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -31667,7 +31671,7 @@ planters = {
 },
 },
 HatchEgg = function()
-error("Atlas hatching is disabled in this patched copy; use Feather hatching", 0)
+return false
 end,
 Handle = function(progression)
 if progression.time then
@@ -31680,7 +31684,7 @@ progression.time = os.clock()
 local playerData = gameApi:Cache()
 local honeycomb = playerData.Honeycomb
 local cellCount = 0
-local data = nil
+local data = 50
 local hasEmptyCell = nil
 local blenderQueue = {}
 local ipairs_ = ipairs
