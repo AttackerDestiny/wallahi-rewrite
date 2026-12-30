@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-132-jump-retry", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-133-walk-recovery", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.132"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.133"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7524,6 +7524,11 @@ end
 end
 local function run()
 claim();H.begin();check()
+local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
+local attempts=0
+while true do
+attempts+=1
+local attemptOk,attemptErr=pcall(function()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
 if(type(path)~='table'or #path==0)and H.fallback then path=H.fallback(H.root().Position,target)end
 assert(type(path)=='table'and #path>0,'No accessible Atlas walking route')
@@ -7532,7 +7537,6 @@ for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
 report.Planner=path.Navmesh and'Roblox navigation'or'Atlas graph';report.Method='Walk';report.State='walking';report.Waypoints=#path;report.RouteAttempt=1;report.Follower='Atlas original'
 local character=H.character();local skip=0
 local function flat(p)local r=H.root().Position;return(Vector3.new(p.X,r.Y,p.Z)-r).Magnitude end
-local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
 for i,w in ipairs(path)do
 if i<skip then continue end
 check();assert(H.character()==character,'Character changed during walking');assert(H.clock()-started<180,'Walking route timed out')
@@ -7658,6 +7662,16 @@ while H.humanoid().FloorMaterial==Enum.Material.Air do
 check();assert(H.clock()<landingUntil,'Final native landing not confirmed');H.wait()
 end
 assert((H.root().Position-(path.Destination or target)).Magnitude<=7,'Walking destination not reached')
+end)
+finishGlide();desired=nil
+if attemptOk then break end
+local msg=tostring(attemptErr)
+if msg=="Walk superseded"or msg=="return"or string.find(msg,"Access blocked",1,true)or string.find(msg,"Character changed",1,true)or string.find(msg,"No accessible",1,true)or H.clock()-started>175 or attempts>=4 then error(attemptErr,0) end
+report.Replans=(report.Replans or 0)+1
+report.LastRecovery=msg
+pcall(function()H.humanoid():Move(Vector3.zero,false)end)
+H.wait();H.wait()
+end
 end
 local ok,why=pcall(run)
 desired=nil
