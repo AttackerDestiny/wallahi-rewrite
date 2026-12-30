@@ -1424,6 +1424,44 @@ local questData = nil
 local questTasks = {}
 local input = {}
 local logger = {}
+local jobState = { active = {} }
+local jobScopes = {}
+local function runJobScope(tag, fn, ...)
+local co = coroutine.running()
+local prev = jobScopes[co]
+local scope = { names = {} }
+jobScopes[co] = scope
+local results = table.pack(pcall(fn, ...))
+jobScopes[co] = prev
+for _, name in ipairs(scope.names) do
+if jobState.active[name] == scope then
+jobState.active[name] = nil
+if logger.log then logger.log("[Log] " .. name .. " - Finished") end
+end
+end
+if not results[1] then error(results[2], 0) end
+return table.unpack(results, 2, results.n)
+end
+local function jobStart(...)
+local args = table.pack(...)
+local pieces = {}
+for i = 1, args.n do
+if args[i] ~= nil then pieces[#pieces + 1] = tostring(args[i]) end
+end
+local name = table.concat(pieces, " ")
+if name == "" or jobState.active[name] then return false end
+local scope = jobScopes[coroutine.running()]
+jobState.active[name] = scope or true
+if scope then table.insert(scope.names, name) end
+if logger.log then logger.log("[Log] " .. name .. " - Start") end
+return true
+end
+local function jobFinish(name)
+if jobState.active[name] then
+jobState.active[name] = nil
+if logger.log then logger.log("[Log] " .. name .. " - Finished") end
+end
+end
 local monsterSpawners = {}
 local gameApi = {}
 for _, child in ipairs(workspace.MonsterSpawners:GetChildren()) do
@@ -1845,7 +1883,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-127-force-yield", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-128-job-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2370,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.127"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.128"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -14534,7 +14572,7 @@ if chosenBooster == "Glitter" or chosenBooster == "Loaded Dice" then
 setField(field)
 goToField()
 end
-logger.log("Using item:", chosenBooster)
+jobStart("Using Item:", chosenBooster)
 if inventory:Use(chosenBooster) then
 if chosenBooster == "Field Dice" then
 cache.Materials.usedice = os.time()
@@ -15182,14 +15220,14 @@ end
 autoStarAmulet = function()
 local finished = nil
 while not (not RunService.Heartbeat:Wait() or finished) do
-local ok, result = pcall(function()
+local ok, result = pcall(runJobScope, "auto-star-amulet", function()
 if not cfg.amulet.star3 or not cfg.amulet.star4 then
 ui.Notify("Auto Star Amulet", "No amulet config set")
 controls["Auto Star Amulet"].Set(false)
 finished = true
 return
 end
-logger.log("Doing", cfg.amulet.star3, "Star Amulet Generator")
+jobStart("Doing", cfg.amulet.star3, "Star Amulet Generator")
 local label = cfg.amulet.star3 .. " Star Amulet Generator"
 local generator = workspace.Toys[label]
 goTo(generator.Platform.Position, label)
@@ -15246,14 +15284,14 @@ end
 autoMoonAmulet = function()
 local finished = nil
 while not (not RunService.Heartbeat:Wait() or finished) do
-local ok, result = pcall(function()
+local ok, result = pcall(runJobScope, "auto-moon-amulet", function()
 if not cfg.amulet.moon4 then
 ui.Notify("Auto Moon Amulet", "No amulet config set")
 controls["Auto Moon Amulet"].Set(false)
 finished = true
 return
 end
-logger.log("Doing", "Moon Amulet Generator")
+jobStart("Doing", "Moon Amulet Generator")
 local moonAmuletGenerator = workspace.Toys["Moon Amulet Generator"]
 goTo(moonAmuletGenerator.Platform.Position, "Moon Amulet Generator")
 local rewardsPopUp = localPlayer.PlayerGui.ScreenGui.RewardsPopUp
@@ -15540,7 +15578,7 @@ while not finished do
 if not RunService.Heartbeat:Wait() then
 break
 end
-local ok, result = pcall(function()
+local ok, result = pcall(runJobScope, "auto-gifted-basic", function()
 local cellX = tonumber(string.match(cfg.hive.bee, "(%d+),"))
 local cellY = tonumber(string.match(cfg.hive.bee, ",(%d+)"))
 local cell = state.hive.Cells:FindFirstChild("C" .. cfg.hive.bee)
@@ -15566,7 +15604,7 @@ if not inventory:Has({ ["Basic Egg"] = 1, ["Royal Jelly"] = 1 }) then
 if not inventory:Has({ ["Royal Jelly"] = 10 }) or not (localPlayer.CoreStats.Honey.Value > 10000000) then
 finished = true
 else
-logger.log("Buying basic eggs")
+jobStart("Buying Basic Eggs")
 goTo(locations.BasicEggShop, "Basic Egg Shop")
 for i = 1, 10 do
 if localPlayer.CoreStats.Honey.Value < 10000000 then
@@ -15616,7 +15654,7 @@ while not finished do
 if not RunService.Heartbeat:Wait() then
 break
 end
-local ok, result = pcall(function()
+local ok, result = pcall(runJobScope, "auto-mutations", function()
 local selectedMutaCount = 0
 if cfg.hive.mutas3 then
 for _, mutaEntry in pairs(cfg.hive.mutas3) do
@@ -15824,7 +15862,7 @@ while not finished do
 if not RunService.Heartbeat:Wait() then
 break
 end
-local ok, result = pcall(function()
+local ok, result = pcall(runJobScope, "auto-royal-jelly", function()
 local selectionCount = 0
 if cfg.hive.rjbeetypes then
 for k in pairs(cfg.hive.rjbeetypes) do
@@ -17430,7 +17468,7 @@ setTimer(name, os.time() + 300)
 return
 end
 reportStatus(3)
-logger.log("Doing Sticker Printer (" .. eggType .. ")")
+jobStart("Doing Sticker Printer (" .. eggType .. ")")
 goTo(workspace.Toys[name].Platform.Position, name)
 gameApi:Event("StickerPrinterActivate", eggType)
 task.wait(0.5)
@@ -17448,7 +17486,7 @@ if ok then
 if cfg.toys.stackmethod ~= "Tickets" or inventory:Has({ Ticket = 25 }) then
 if cfg.toys.stackmethod ~= "Stickers" then
 reportStatus(3)
-logger.log("Doing Sticker Stacker")
+jobStart("Doing Sticker Stacker")
 goTo(workspace.Toys[label].Platform.Position, label)
 toyUse.time[label] = os.clock()
 gameApi:Event("StickerStackActivate", "Tickets")
@@ -17490,7 +17528,7 @@ toyUse.time[label] = os.clock()
 return
 end
 reportStatus(3)
-logger.log("Doing Sticker Stacker (" .. stickerName .. ")")
+jobStart("Doing Sticker Stacker (" .. stickerName .. ")")
 goTo(workspace.Toys[label].Platform.Position, label)
 toyUse.time[label] = os.clock()
 gameApi:Event("StickerStackActivate", stickerFile)
@@ -17516,7 +17554,7 @@ local Stickers = gameApi:Cache("Stickers")
 for _, sticker in ipairs(Stickers.Book) do
 local stickerName = secureCall(sticker.GetTypeName, sticker)
 if not (not stickerName or not (not string.find(stickerName, "Star Sign") and not string.find(stickerName, "Cub Skin") and cfg.toys.discardselect[stickerName])) then
-logger.log("Discarding", stickerName)
+jobStart("Discarding", stickerName)
 gameApi:Event("StickerDiscard", sticker)
 task.wait(0.25)
 end
@@ -17524,7 +17562,7 @@ end
 for _, sticker in ipairs(Stickers.Inbox) do
 local stickerName = secureCall(sticker.GetTypeName, sticker)
 if not (not stickerName or not (not string.find(stickerName, "Star Sign") and not string.find(stickerName, "Cub Skin") and cfg.toys.discardselect[stickerName])) then
-logger.log("Discarding", stickerName)
+jobStart("Discarding", stickerName)
 gameApi:Event("StickerDiscard", sticker)
 task.wait(0.25)
 end
@@ -23164,7 +23202,7 @@ logger.warn(label, "is not owned")
 return
 end
 reportStatus(3)
-logger.log("Getting", label)
+jobStart("Getting", label)
 local succeeded = false
 for i = 1, 4 do
 succeeded = succeeded or pcall(function()
@@ -23211,7 +23249,7 @@ controls["Auto RBC Tool"].Set(false)
 return
 end
 reportStatus(3)
-logger.log("Getting", label)
+jobStart("Getting", label)
 local succeeded = false
 for i = 1, 4 do
 succeeded = succeeded or pcall(function()
@@ -23302,7 +23340,7 @@ end
 end
 local function harvestPlanter(planterData)
 reportStatus(3)
-logger.log("Harvesting", planterData.name, "in", planterData.field)
+jobStart("Harvesting", planterData.name, "in", planterData.field)
 setField(planterData.field)
 goToField()
 walkTo(planterData.position, true, 5)
@@ -23350,7 +23388,7 @@ ok = not not (os.clock() - plantedTime > 30)
 end
 if ok then
 reportStatus(3)
-logger.log("Planting", planterName, "in", fieldName, suffix and "(" .. suffix .. ")" or "")
+jobStart("Planting", planterName, "in", fieldName, suffix and "(" .. suffix .. ")" or nil)
 setField(fieldName)
 goToField()
 walkTo(position, true)
@@ -24295,7 +24333,7 @@ end
 if not hasStarsawIcon or not inventory:Use(materialName, true) then
 continue
 end
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 continue
@@ -24306,7 +24344,7 @@ if not cache.Materials[materialName] then
 if not inventory:Use(materialName, true) then
 continue
 end
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 continue
@@ -24314,7 +24352,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if os.time() - lastUsed > 2.5 then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24324,7 +24362,7 @@ end
 if not (materialName ~= "Stinger" or not useOptions.Stingers) then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24333,7 +24371,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if os.time() - lastUsed > 29 then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24343,7 +24381,7 @@ end
 if not (materialName ~= "Enzymes" or not useOptions.Enzymes) then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24352,7 +24390,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if os.time() - lastUsed > 600 then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24362,7 +24400,7 @@ end
 if not (materialName ~= "Oil" or not useOptions.Oil) then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24371,7 +24409,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if os.time() - lastUsed > 600 then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24382,7 +24420,7 @@ if not useOptions.Skip and not (not cfg.toys.materials or not materials2 or not 
 if materials2[3] then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24391,7 +24429,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if (materials2[2] or 15) * ((materialName == "Gumdrops" or materialName == "Stinger" or materialName == "Snowflake") and 1 or 60) < os.time() - lastUsed then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24401,7 +24439,7 @@ end
 if not buffs.Materials[string.gsub(materialName, " ", "")] and not ((not materials2[4] or not buffs["Pop Star Aura"]) and (not materials2[5] or not buffs["Scorching Star Aura"]) and (not materials2[6] or not buffs["Gummy Star Aura"])) then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24409,7 +24447,7 @@ else
 local lastUsed = cache.Materials[materialName]
 if (materials2[2] or 15) * ((materialName == "Gumdrops" or materialName == "Stinger" or materialName == "Snowflake") and 1 or 60) < os.time() - lastUsed then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24435,7 +24473,7 @@ end
 if not hasDisallowedMob or not inventory:Use(materialName, true) then
 continue
 end
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 continue
@@ -24455,7 +24493,7 @@ end
 if not hasDisallowedMob or not inventory:Use(materialName, true) then
 continue
 end
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 continue
@@ -24467,7 +24505,7 @@ if not cache.Materials[materialName] then
 if not inventory:Use(materialName, true) then
 continue
 end
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 continue
@@ -24475,7 +24513,7 @@ end
 local lastUsed = cache.Materials[materialName]
 if os.time() - lastUsed > 2.5 then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24485,7 +24523,7 @@ end
 if not (not useOptions.Field or materialName == "Stinger" or not rbcMaterial or not rbcMaterial[1] or not (not rbcMaterial[3] or not rbcMaterial[3][useOptions.Round])) then
 if not cache.Materials[materialName] then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24493,7 +24531,7 @@ else
 local lastUsed = cache.Materials[materialName]
 if rbcMaterial[2] * ((materialName == "Gumdrops" or materialName == "Stinger" or materialName == "Snowflake") and 1 or 60) < os.time() - lastUsed then
 if inventory:Use(materialName, true) then
-logger.log("Using material:", materialName)
+jobStart("Using Material:", materialName)
 cache.Materials[materialName] = os.time()
 saveConfig(true)
 end
@@ -24563,7 +24601,7 @@ end
 end
 else
 reportStatus(3, "Ant Field")
-logger.log("Doing Ant Challenge")
+jobStart("Doing Ant Challenge")
 if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["Ant Challenge"]) then
 if not localPlayer.Character:FindFirstChild("Demon Mask") then
 equipAccessory("Demon Mask")
@@ -24739,7 +24777,7 @@ return
 end
 local position2 = workspace.NPCs["Wind Shrine"].Platform.Position
 reportStatus(3)
-logger.log("Donating x" .. shrineamount, donateItem)
+jobStart("Donating x" .. shrineamount, donateItem)
 goTo(position2 + Vector3.new(0, 10, 0), "Wind Shrine")
 setTimer("Wind Shrine", os.time() + 3600)
 gameApi:Event("WindShrineDonation", eggType, shrineamount)
@@ -24776,7 +24814,7 @@ local remainingTime = totalTime - (baseElapsed2 + (workspace:GetServerTimeNow() 
 setTimer("Blender", os.time() + remainingTime)
 return
 end
-logger.log("Claiming x" .. blenderState.Count, blenderState.Recipe, "from Blender")
+jobStart("Claiming x" .. blenderState.Count, blenderState.Recipe, "from Blender")
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
 gameApi:Event("BlenderCommand", "StopOrder")
 gameApi:CacheSet("BlenderState", nil)
@@ -24799,7 +24837,7 @@ end
 end
 for _, missingIngredient in ipairs(missingIngredients) do
 if cfg.toys.progblender then
-logger.log(logPrefix, "Crafting x" .. count, recipe)
+jobStart(logPrefix, "Crafting x" .. count, recipe)
 logger.log(logPrefix, "Missing x" .. missingIngredient.Amount, missingIngredient.Type)
 end
 if locations.blender[missingIngredient.Type] then
@@ -24808,7 +24846,7 @@ end
 setTimer("Blender", os.time() + 15)
 return
 end
-logger.log(logPrefix, "Crafting x" .. count, recipe)
+jobStart(logPrefix, "Crafting x" .. count, recipe)
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
 local BlenderCommand = gameApi:Event("BlenderCommand", "PlaceOrder", { Recipe = recipe, Count = count })
 if BlenderCommand then
@@ -24832,7 +24870,7 @@ if not inventory.time.condenser or inventory.time.condenser == 0 or inventory.ti
 inventory.time.condenser = os.clock()
 for k, nectarBuff in pairs(buffs.Nectar) do
 if nectarBuff.Size.Y.Scale > 0.5 and not (not cfg.toys.nectars[k] or not inventory:Has({ [k .. " Vial"] = "lessthan10" })) then
-logger.log("Condensing", k, "Nectar")
+jobStart("Condensing", k, "Nectar")
 goTo(workspace.Toys[label].Platform.Position, label)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", label)
@@ -25059,7 +25097,7 @@ equipAccessory("Honey Mask")
 end
 end
 reportStatus(3)
-logger.log("Travelling to", name)
+jobStart("Travelling to", name)
 if name == "Glue Dispenser" then
 ok3 = nil
 ok3=pcall(handlers["Glue Dispenser"],position2)
@@ -25091,7 +25129,7 @@ toySelf.time[name] = os.clock()
 return
 end
 if not toyAdmission.inspect(name,false)then return end
-logger.log("Activating", name)
+jobStart("Activating", name)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", name)
 toySelf.time[name] = os.clock()
@@ -25428,7 +25466,7 @@ equipAccessory("Honey Mask")
 end
 end
 reportStatus(3)
-logger.log("Travelling to", name)
+jobStart("Travelling to", name)
 if name == "Glue Dispenser" then
 ok3 = nil
 ok3=pcall(handlers["Glue Dispenser"],position2)
@@ -25460,7 +25498,7 @@ toySelf.time[name] = os.clock()
 return
 end
 if not toyAdmission.inspect(name,false)then return end
-logger.log("Activating", name)
+jobStart("Activating", name)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", name)
 toySelf.time[name] = os.clock()
@@ -25756,7 +25794,7 @@ end
 end
 if closestSticker then
 local stickerPart = closestSticker.v
-logger.log("Collecting hidden sticker")
+jobStart("Collecting Hidden Sticker")
 local reachedSticker = false
 for i = 1, 4 do
 if not reachedSticker then
@@ -25829,7 +25867,7 @@ end
 end
 end
 if canAfford then
-logger.log("Buying", shopTool.DisplayName, "from Dapper Bear Shop")
+jobStart("Buying", shopTool.DisplayName, "from Dapper Bear Shop")
 goTo(Vector3.new(504, 139, -366), "Dapper Bear")
 task.wait(0.25)
 if not gameApi:Event("ItemPackageEvent", "Purchase", { Type = k, Category = "Bundle", Amount = 1 }) then
@@ -25875,7 +25913,7 @@ if not (math.floor(potential) < minPotential) then
 continue
 end
 end
-logger.log("Discarding", beequipTypeDef.DisplayName, "with", math.round(potential * 10) / 10, "potential")
+jobStart("Discarding", beequipTypeDef.DisplayName, "with", math.round(potential * 10) / 10, "potential")
 gameApi:Event("BeequipEvent", "Discard", { BeequipIDs = beequip.IDs })
 task.wait(0.25)
 end
@@ -26648,16 +26686,17 @@ end
 convertHoney = function()
 if hiveConversion.blocked()then return false end
 local ok = not cfg.convert.convertHiveBalloon or not getHiveBalloon()
+local conversionJob
 if ok then
-logger.log("Converting honey")
+conversionJob="Converting Honey"
 elseif not cfg.convert.alwaysConvertBalloon then
 if (buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0) <= cfg.convert.convertHiveBalloonAt or not (not cfg.convert.convert6xBubbleBloat or not buffs.BubbleBloat or not (buffs.BubbleBloat.Size.Y.Scale > 0.8)) then
-logger.log("Converting hive balloon")
+conversionJob="Converting Hive Balloon"
 else
-logger.log("Converting honey")
+conversionJob="Converting Honey"
 end
 else
-logger.log("Converting hive balloon")
+conversionJob="Converting Hive Balloon"
 end
 if not shouldConvert(nil,true)or not RunService.Heartbeat:Wait()or hiveConversion.blocked()then return false end
 closePopups()
@@ -26687,6 +26726,7 @@ end
 reportStatus(2)
 local conversionState,attempted=hiveConversion.step()
 if not attempted or (conversionState~="pending"and conversionState~="making"and conversionState~="ended")then return false end
+jobStart(conversionJob)
 if not hiveConversion.awaitCycle(attempted)then return false end
 task.wait(5)
 state.conversions = state.conversions + 1
@@ -26726,7 +26766,7 @@ if not (not field2 or not availableFields[field2.Name]) then
 local now = os.clock()
 local seenFireflies = {}
 reportStatus(3)
-logger.log("Fireflies: Found in", field2.Name)
+jobStart("Fireflies: Found in", field2.Name)
 setField(field2.Name)
 while not (not cfg.autofarm.farmfireflies or not ((Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and os.clock() - now < 120)) do
 if not RunService.Heartbeat:Wait() then
@@ -26739,7 +26779,7 @@ if firefly then
 local field = getFieldAt(firefly.Position)
 if not (not field or not availableFields[field.Name]) then
 if field2.Name ~= field.Name then
-logger.log("Fireflies: Found in", field.Name)
+jobStart("Fireflies: Found in", field.Name)
 end
 field2 = field
 setField(field.Name)
@@ -26879,7 +26919,7 @@ tracked.puffshrooms[puffshroom] = nil
 error("return", 0)
 end
 if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
-logger.log(puffRarity, "Puffshroom (lvl:", puffLevel .. "): Found in", field.Name)
+jobStart(puffRarity, "Puffshroom (lvl:", puffLevel .. "): Found in", field.Name)
 setField(field.Name)
 if not (not cfg.convert.autoHoneyMask and not cfg.combat.demonmask or not (false or cfg.convert.defaultMask ~= "Demon Mask")) then
 if not localPlayer.Character:FindFirstChild(cfg.convert.defaultMask) then
@@ -27024,7 +27064,7 @@ equipAccessory("Demon Mask")
 end
 end
 reportStatus(3)
-logger.log("Doing Stick Bug Challenge")
+jobStart("Doing Stick Bug Challenge")
 local stickBug = workspace.NPCs["Stick Bug"]
 goTo(stickBug.Platform.Position, "Stick Bug")
 local npc = localPlayer.PlayerGui.ScreenGui.NPC
@@ -27309,7 +27349,7 @@ local field = getFieldAt(getRootPart().Position)
 local inFarmField = field and field.Name == cfg.autofarm.field1
 if inventory:Has({ ["Magic Bean"] = 1 }, inFarmField, inFarmField) then
 reportStatus(1, cfg.autofarm.field1)
-logger.log("Planting sprout in", cfg.autofarm.field1)
+jobStart("Planting sprout in", cfg.autofarm.field1)
 setField(cfg.autofarm.field1)
 goToField()
 if inventory:Use("Magic Bean") then
@@ -27337,7 +27377,7 @@ end
 elseif sprout then
 local stats = discord.stats
 stats["Total Sprouts"] = stats["Total Sprouts"] + 1
-logger.log("Sprout: Found in", sproutField.Name, "(" .. sproutType .. ")")
+jobStart("Sprout: Found in", sproutField.Name, "(" .. sproutType .. ")")
 setField(sproutField.Name)
 local now = os.clock()
 while not (not sprout.Parent or not (os.clock() - now < 300)) do
@@ -27408,7 +27448,7 @@ inventory.time["Magic Bean"] = os.clock() - 24
 saveConfig()
 local stats2 = discord.stats
 stats2["Total Sprouts"] = stats2["Total Sprouts"] + 1
-logger.log("Planting sprout in", sproutField.Name)
+jobStart("Planting sprout in", sproutField.Name)
 now2 = os.clock()
 end
 end
@@ -27493,7 +27533,7 @@ toyUse.time.commando = os.clock()
 return
 end
 reportStatus(3)
-logger.log("Killing Commando Chick")
+jobStart("Killing Commando Chick")
 position = Vector3.new(530, 48, 160)
 vector = Vector3.new(75, 0, 75)
 currentFieldName = nil
@@ -27603,7 +27643,7 @@ end
 if not secondsRemaining or cfg.combat.mondopreptime < secondsRemaining then
 return
 end
-logger.log("Preparing to kill Mondo Chick")
+jobStart("Preparing to kill Mondo Chick")
 if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["Mondo Chick"]) then
 if not localPlayer.Character:FindFirstChild("Demon Mask") then
 equipAccessory("Demon Mask")
@@ -27656,7 +27696,7 @@ end
 reportStatus(3)
 setField("Mountain Top Field")
 if not v126 then
-logger.log("Killing Mondo Chick")
+jobStart("Killing Mondo Chick")
 end
 local exitTo = nil
 while true do
@@ -27823,7 +27863,7 @@ if not localPlayer.Character:FindFirstChild("Demon Mask") then
 equipAccessory("Demon Mask")
 end
 end
-logger.log("Killing King Beetle")
+jobStart("Killing King Beetle")
 goTo(Vector3.new(182, 9, 150), "King Beetle")
 local now, v131 = os.clock()
 while not v131 and os.clock() - now < 2 do
@@ -28066,7 +28106,7 @@ logger.warn("Tunnel Bear route stopped at " .. report.Stage,report.Failure)
 v127()
 return
 end
-logger.log("Killing Tunnel Bear")
+jobStart("Killing Tunnel Bear")
 local now = os.clock()
 local v131 = nil
 local v132 = nil
@@ -28210,7 +28250,7 @@ state.crabRetryAt=os.clock()+12
 logger.warn("Coconut Field route unavailable",reason)
 return
 end
-logger.log("Killing Coconut Crab")
+jobStart("Killing Coconut Crab")
 state.coconuts = 0
 local debugCrab = getgenv().WallahiCrabStatus or {}
 debugCrab.State = "searching"
@@ -28460,7 +28500,7 @@ equipAccessory("Demon Mask")
 end
 end
 reportStatus(3)
-logger.log("Killing Snowbear")
+jobStart("Killing Snowbear")
 local stats = discord.stats
 stats["Total Boss Kills"] = stats["Total Boss Kills"] + 1
 setField("Spider Field")
@@ -28512,7 +28552,7 @@ return
 end
 reportStatus(3)
 setField(field.Name)
-logger.log((v131 == "giftedvicious" and "Gifted " or "") .. "Vicious Bee (lvl", v132 .. "): Found in", field.Name)
+jobStart((v131 == "giftedvicious" and "Gifted " or "") .. "Vicious Bee (lvl", v132 .. "): Found in", field.Name)
 goToField()
 task.wait(0.2)
 if not (not WaitingThorn or not WaitingThorn.Parent) then
@@ -28569,7 +28609,7 @@ if not field2 then
 tracked.windy[k] = nil
 elseif not (not availableFields[field2.Name] or not ((field2.Name ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) and v130(field2, k.Position))) then
 reportStatus(3)
-logger.log("Windy Bee: Found in", field2.Name)
+jobStart("Windy Bee: Found in", field2.Name)
 setField(field2.Name)
 goToField()
 local now = os.clock()
@@ -28626,7 +28666,7 @@ return
 end
 if v130(field2) then
 threads:Cancel("windyfield")
-threads:Add("windyfield", function()
+threads:Add("windyfield", function() return runJobScope("windyfield", function()
 while true do
 if not k.Parent then
 return
@@ -28660,7 +28700,7 @@ if field.Name ~= field2.Name then
 if not v130(field) then
 break
 end
-logger.log("Windy Bee: Found in", field.Name)
+jobStart("Windy Bee: Found in", field.Name)
 local stats2 = discord.stats
 stats2["Total Windy Kills"] = stats2["Total Windy Kills"] + 1
 end
@@ -28671,7 +28711,7 @@ setField(field2.Name)
 end
 end
 field2 = nil
-end)
+end) end)
 while not (not cfg.combat.killwindy or not k.Parent or not field2) do
 if not RunService.Heartbeat:Wait() then
 break
@@ -28770,7 +28810,7 @@ end)
 end
 reportStatus(3)
 setField(cactusField.Name)
-logger.log("Killing", table.concat(v142, ", "))
+jobStart("Killing", table.concat(v142, ", "))
 local arrived = getFieldAt(getRootPart().Position) == currentField
 while not arrived and os.clock() - now < 30 do
 if not RunService.Heartbeat:Wait() then
@@ -29291,7 +29331,7 @@ report=function(label,allowed,signature)nativeNPCReport.Admission[label]={Allowe
 local v132=createNPCClaim({npc=function(label)return label=="Onett"and(workspace.NPCs:FindFirstChild("Onett With Stickers")or workspace.NPCs.Onett)or workspace.NPCs:FindFirstChild(label)end,
 position=function()return getRootPart().Position end,access=npcAccess,travel=goTo,dialog=gameGui.Dialog,skip=skipDialog,
 visited=function(name)return(gameApi.ClientStatCache:Get().NPCs or{})[name]end,
-log=function(label)logger.log("Auto Quest: Claiming",label)end,
+log=function(label)jobStart("Auto Quest: Claiming",label)end,
 activate=function(npc)
 assert(distanceTo(npc.Platform.Position)<=12,"NPC is no longer nearby")
 local previous=getthreadidentity();setthreadidentity(5);local ok,why=pcall(gameApi.NPCs,localPlayer,npc);setthreadidentity(previous);assert(ok,why)
@@ -30706,10 +30746,10 @@ equipAccessory(cfg.rbc.redmask)
 end
 end
 if cogType ~= "goldcogs" then
-logger.log("RBC: Killing cogmowers in", cogField.Name)
+jobStart("RBC: Killing cogmowers in", cogField.Name)
 else
 tokenPriority.autofarm["11804999942"] = true
-logger.log("RBC: Killing gold cogmowers in", cogField.Name)
+jobStart("RBC: Killing gold cogmowers in", cogField.Name)
 end
 local now = os.clock()
 setField(cogField.Name)
@@ -31021,7 +31061,7 @@ if elapsed < 0.25 then
 task.wait(0.25 - elapsed)
 end
 end
-logger.log("Rerolling quests")
+jobStart("Rerolling quests")
 local rerollButton = box.RerollButton
 local text = rerollButton.Text1.Text
 local now = os.clock()
@@ -31089,7 +31129,7 @@ if sinceReroll < 0.25 then
 task.wait(0.25 - sinceReroll)
 end
 end
-logger.log("Rerolling bees")
+jobStart("Rerolling bees")
 local rerollButton = box.RerollButton
 local text = rerollButton.Text1.Text
 local now = os.clock()
@@ -31137,13 +31177,13 @@ if not upgradeLevel or not roundNumber then
 logger.warn("Failed to get info for", upgradeName, "Level:", upgradeLevel, "Round:", roundNumber)
 elseif not (not upgradeSettings or not upgradeSettings[1] or not (not not (upgradeLevel <= upgradeSettings[3]) and (not upgradeSettings[4] or not upgradeSettings[4]["Round " .. roundNumber]))) then
 if not child.FadeOut.Visible then
-logger.log("Upgrading", upgradeName, "to level", upgradeLevel)
+jobStart("Upgrading", upgradeName, "to level", upgradeLevel)
 pickUpgrade = true
 else
 local lockButton = upgradeSelectScreen.LockFrame["Button" .. (tonumber(string.match(child.Name, "%d+")) or 1)]
 canRerollUpgrades = nil
 if not (lockButton.ImageTransparency == 0 or not upgradeSettings[2]) then
-logger.log("Locking upgrade", upgradeName)
+jobStart("Locking upgrade", upgradeName)
 local now = os.clock()
 while not (lockButton.ImageTransparency == 0 or not (os.clock() - now < 2)) do
 input:pressButton(lockButton, true, true)
@@ -31177,7 +31217,7 @@ if sinceUpgradeReroll < 0.25 then
 task.wait(0.25 - sinceUpgradeReroll)
 end
 end
-logger.log("Rerolling upgrades")
+jobStart("Rerolling upgrades")
 local rerollButton = box.RerollButton
 local text = rerollButton.Text1.Text
 local now = os.clock()
@@ -31722,7 +31762,7 @@ if cfg.rbc.precise then
 local activeChallenge = gameApi:Cache({ "RoboChallenges", "ActiveChallenge" })
 local precision = buffs.Precision
 if (cfg.rbc.precisemin == 1 or not (not activeChallenge or not (cfg.rbc.precisemin <= activeChallenge.Round))) and (not precision or precision.Text.Text ~= "x10" or precision.Percent.Size.Y.Scale < 0.5) then
-logger.log("Maintaining 10x Precision")
+jobStart("Maintaining 10x Precision")
 setField("Rose Field")
 local now = os.clock()
 while not (not (os.clock() - now < 90) or not (not buffs.Precision or buffs.Precision.Text.Text ~= "x10" or buffs.Precision.Percent.Size.Y.Scale < 0.5)) do
@@ -31767,7 +31807,7 @@ if bestDrive then
 local drivePurchase = { Category = "Bundle", Type = "Robo Bear " .. bestDrive.drive .. " Drive", Amount = 1 }
 if (bestDrive.drive ~= "Glitched" or cacheData.RoboChallenges.HighestRound > 14) and gameApi:CanBuy(cacheData, nil, drivePurchase) then
 local vector2 = Vector3.new(-473, 61, 111)
-logger.log("Buying", bestDrive.drive, "Drive")
+jobStart("Buying", bestDrive.drive, "Drive")
 if distanceTo(vector2) > 10 then
 goTo(vector2, "Digital Bee Shop")
 end
@@ -31890,7 +31930,7 @@ end
 local now = os.clock()
 local field = partyMob.field
 local name = partyMob.name
-logger.log("Robo Party: Killing", partyMob.name, "in", field)
+jobStart("Robo Party: Killing", partyMob.name, "in", field)
 reportStatus(3)
 setField(field)
 while os.clock() - now < 4 do
@@ -31902,7 +31942,7 @@ now = os.clock()
 end
 partyMob = findPartyMob(field)
 if not (not partyMob or partyMob.name == name) then
-logger.log("Robo Party: Killing", partyMob.name, "in", field)
+jobStart("Robo Party: Killing", partyMob.name, "in", field)
 name = partyMob.name
 end
 if field ~= "Mountain Top Field" or not tracked.mondo then
@@ -32191,7 +32231,7 @@ if controls["Hive Slot"] then
 controls["Hive Slot"].Text = "Next hive slot: " .. formatNumber(amount)
 end
 if amount < localPlayer.CoreStats.Honey.Value then
-logger.log("Purchasing hive slot")
+jobStart("Purchasing hive slot")
 goTo(locations.Mountaintop, "Mountaintop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", slotPackage) then
@@ -32223,7 +32263,7 @@ if hasEmptyCell then
 if not inventory:Has({ ["Basic Egg"] = 1 }) then
 local eggPackage = { Category = "Eggs", Type = "Basic", Amount = 1 }
 if gameApi:CanBuy(playerData, nil, eggPackage) then
-logger.log("Buying basic eggs")
+jobStart("Buying Basic Eggs")
 goTo(locations.BasicEggShop, "Basic Egg Shop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", eggPackage) then
@@ -32252,7 +32292,7 @@ break
 end
 end
 if not isGifted and inventory:Has({ ["Royal Jelly"] = 1 }) then
-logger.log("Applying royal jelly to cell", k .. ",", k2)
+jobStart("Applying royal jelly to cell", k .. ",", k2)
 gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
@@ -32319,7 +32359,7 @@ OnettWithStickers = workspace.NPCs[label]
 else
 OnettWithStickers = workspace.NPCs:FindFirstChild("Onett With Stickers") or workspace.NPCs.Onett
 end
-logger.log("Auto Progression: Delivering Present to", label)
+jobStart("Auto Progression: Delivering Present to", label)
 goTo(OnettWithStickers.Platform.Position, label)
 input:pressActivateButton(nil, true)
 secureCall(gameApi.NPCs, localPlayer, OnettWithStickers)
@@ -32370,7 +32410,7 @@ if not (not routeItem.Group or state.group) then
 state.group = localPlayer:IsInGroup(3982592)
 end
 if not alreadyRedeemed and (not routeItem.Group or state.group) then
-logger.log("Redeeming code:", promoCode)
+jobStart("Redeeming code:", promoCode)
 gameApi:Event("PromoCodeEvent", promoCode)
 gameApi:CacheUpdate("Codes")
 task.wait(0.5)
@@ -32479,7 +32519,7 @@ if controls["Next Item"] then
 controls["Next Item"].Text = "Next item: " .. nextItem
 end
 else
-logger.log("Purchasing", nextItem)
+jobStart("Purchasing", nextItem)
 local ok = nil
 for i2 = 1, 4 do
 ok = ok or pcall(function()
@@ -32530,7 +32570,7 @@ continue
 else
 purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
 if gameApi:CanBuy(playerData, nil, purchasePackage) then
-logger.log("Buying", eventBee, "Bee Egg")
+jobStart("Buying", eventBee, "Bee Egg")
 goTo(locations.EventShop, "Event Egg Shop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", purchasePackage) then
@@ -32546,7 +32586,7 @@ label = eventBee .. " Bee Claimer"
 claimerToy = workspace.Toys[label]
 claimerText, claimerStatus = secureCall(gameApi.ToysText, localPlayer, claimerToy)
 if not (not claimerText or claimerStatus == "Red") then
-logger.log("Claiming", eventBee, "Bee")
+jobStart("Claiming", eventBee, "Bee")
 goTo(claimerToy.Platform.Position, label)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", label)
@@ -32566,7 +32606,7 @@ continue
 else
 purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
 if gameApi:CanBuy(playerData, nil, purchasePackage) then
-logger.log("Buying", eventBee, "Bee Egg")
+jobStart("Buying", eventBee, "Bee Egg")
 goTo(locations.EventShop, "Event Egg Shop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", purchasePackage) then
@@ -32583,7 +32623,7 @@ label = eventBee .. " Bee Claimer"
 claimerToy = workspace.Toys[label]
 claimerText, claimerStatus = secureCall(gameApi.ToysText, localPlayer, claimerToy)
 if not (not claimerText or claimerStatus == "Red") then
-logger.log("Claiming", eventBee, "Bee")
+jobStart("Claiming", eventBee, "Bee")
 goTo(claimerToy.Platform.Position, label)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", label)
@@ -32603,7 +32643,7 @@ continue
 else
 purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
 if gameApi:CanBuy(playerData, nil, purchasePackage) then
-logger.log("Buying", eventBee, "Bee Egg")
+jobStart("Buying", eventBee, "Bee Egg")
 goTo(locations.EventShop, "Event Egg Shop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", purchasePackage) then
@@ -32619,7 +32659,7 @@ label = eventBee .. " Bee Claimer"
 claimerToy = workspace.Toys[label]
 claimerText, claimerStatus = secureCall(gameApi.ToysText, localPlayer, claimerToy)
 if not (not claimerText or claimerStatus == "Red") then
-logger.log("Claiming", eventBee, "Bee")
+jobStart("Claiming", eventBee, "Bee")
 goTo(claimerToy.Platform.Position, label)
 if not input:pressActivateButton() then
 logger.warn("Failed to activate", label)
@@ -32639,7 +32679,7 @@ continue
 else
 purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
 if gameApi:CanBuy(playerData, nil, purchasePackage) then
-logger.log("Buying", eventBee, "Bee Egg")
+jobStart("Buying", eventBee, "Bee Egg")
 goTo(locations.EventShop, "Event Egg Shop")
 task.wait(0.25)
 if gameApi:Event("ItemPackageEvent", "Purchase", purchasePackage) then
@@ -32698,7 +32738,7 @@ while not (not object or not (os.clock() - now < 180)) do
 if not RunService.Heartbeat:Wait() then
 break
 end
-logger.log("Meteor Shower: Found in", v136.Name)
+jobStart("Meteor Shower: Found in", v136.Name)
 local now2 = os.clock()
 reportStatus(1, v136.Name)
 setField(v136.Name)
@@ -32886,7 +32926,7 @@ if not v136 then
 controls["Farm Badges"].Set(false)
 ui.Notify("Farm Badges", "No badges found")
 else
-logger.log("Farming badge in", v136.field)
+jobStart("Farming badge in", v136.field)
 setField(v136.field)
 v136.time = os.clock()
 state.badge = v136
@@ -32909,7 +32949,7 @@ if v137 then
 for k in pairs(v137) do
 local v138 = secureCall(gameApi.Badges.GetSetData, k, v136)
 if not (not v138 or not v138.NextTier or v138.PercentProgress ~= 1) then
-logger.log("Claiming", v138.TierName)
+jobStart("Claiming", v138.TierName)
 gameApi:Event("BadgeEvent", "Collect", k)
 task.wait(0.5)
 end
@@ -33141,7 +33181,7 @@ task.wait(1)
 state.coconutKillBusy = nil
 state.stopcollectionBusy = nil
 end
-local n, O = pcall(v127)
+local n, O = pcall(runJobScope, "autofarm-core", v127)
 if not n and O ~= "return" and not string.find(O, "invalid key to 'next'", 1, true) then
 task.wait()
 logger.warn(O)
@@ -33159,7 +33199,7 @@ end
 local now=os.clock()
 if now>=nextCoreAt then
 nextCoreAt=now+0.12
-local n, O = pcall(function()
+local n, O = pcall(runJobScope, "autofarm-core", function()
 if cfg.rbc.enabled then
 rbcAmuletCheck()
 end
@@ -33177,7 +33217,7 @@ end
 end
 if now>=nextAuxAt then
 nextAuxAt=now+0.30
-local okAux, errAux = pcall(v134)
+local okAux, errAux = pcall(runJobScope, "autofarm-aux", v134)
 if not okAux and errAux ~= "return" and not string.find(tostring(errAux), "invalid key to 'next'", 1, true) then
 task.wait()
 logger.warn(errAux)
