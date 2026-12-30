@@ -1139,6 +1139,22 @@ DapperPlanterShop = Vector3.new(540, 139, -325),
 BadgeBearersGuild = Vector3.new(-390, 69, -25),
 Ace = Vector3.new(-487, 70, 1),
 }
+local function wallahiHiveActionPos()
+if localPlayer.Honeycomb then
+local hive = localPlayer.Honeycomb.Value
+local arrow = hive and hive:FindFirstChild("patharrow")
+local base = arrow and arrow:FindFirstChild("Base")
+if base and base.Position then
+return base.Position
+end
+local platform = hive and hive.Platform and hive.Platform.Value
+local part = platform and platform:FindFirstChild("Platform")
+if part and part.Position then
+return part.Position
+end
+end
+return localPlayer.SpawnPos.Value.Position
+end
 httprequest = function(requestOptions, v25)
 local ok, result = pcall(http_request, requestOptions)
 if not ok or not (not result.Success or not (result.StatusCode == 200 or result.StatusCode == 204)) then
@@ -1232,7 +1248,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-160-firefly-single-worker", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-161-hive-action-target", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1719,7 +1735,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.160"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.161"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -14990,8 +15006,9 @@ end
 end
 return
 else
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local eggType = cell.CellType.Value == "BasicBee" and "RoyalJelly" or "Basic"
@@ -15120,8 +15137,9 @@ ui.Notify("Auto Mutations", "Bee is not radioactive and no neonberries")
 finished = true
 return
 end
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local ConstructHiveCellFromEgg, neonSuccess, neonHoneycomb, neonDiscovered, neonEggUses = gameApi:Event("ConstructHiveCellFromEgg", cellX, cellY, "Neonberry", 1, false)
@@ -15147,8 +15165,9 @@ ui.Notify("Auto Mutations", "Not enough " .. cfg.hive.feedtype)
 finished = true
 return
 end
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 if not (not beeData.Mutas or not (cfg.hive.feedtype == "Bitterberry" or cfg.hive.beetypes[beeData.Type])) then
@@ -15290,8 +15309,9 @@ while true do
 if not inventory:Has({ ["Royal Jelly"] = 1 }) then
 return
 else
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local ConstructHiveCellFromEgg, success, honeycombData, discoveredBees, eggUses = gameApi:Event("ConstructHiveCellFromEgg", cellX, cellY, "RoyalJelly", 1, false)
@@ -29104,8 +29124,9 @@ if not v134.Progress then
 questData:Status("Debug:", v138 .. " / " .. v139, desc)
 end
 questData:Status("Auto Quest: Feeding x" .. v140, match, "to bee at", v141.Col, v141.Row)
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local v142 = string.gsub(match, " ", "")
@@ -29205,8 +29226,9 @@ end
 local col = v140.Col
 local row = v140.Row
 questData:Status("Auto Quest: Feeding x" .. math.ceil(v140.Needed / 10), "Treats to bee at", col, row)
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local ConstructHiveCellFromEgg, v141, v142, v143, v144 = gameApi:Event("ConstructHiveCellFromEgg", tonumber(string.sub(v140.Col, 2)), tonumber(string.sub(v140.Row, 2)), "Treat", math.ceil(v140.Needed / 10), false)
@@ -29279,8 +29301,9 @@ gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
 gameApi:Event("PlayerSettingsEvent", "RollToGifted", false)
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local ConstructHiveCellFromEgg, v140, v141, v142, v143 = gameApi:Event("ConstructHiveCellFromEgg", tonumber(string.sub(v139.Col, 2)), tonumber(string.sub(v139.Row, 2)), "RoyalJelly", 1, false)
@@ -31821,8 +31844,9 @@ gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
 gameApi:Event("PlayerSettingsEvent", "RollToGifted", false)
-if distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9 then
-goTo(localPlayer.SpawnPos.Value.Position, "Hive")
+local hiveActionPos = wallahiHiveActionPos()
+if distanceTo(hiveActionPos, true) > 9 then
+goTo(hiveActionPos, "Hive")
 task.wait(0.5)
 end
 local ConstructHiveCellFromEgg, jellyOk, newHoneycomb, discoveredBees, eggUses = gameApi:Event("ConstructHiveCellFromEgg", tonumber(string.sub(k, 2)), tonumber(string.sub(k2, 2)), "RoyalJelly", 1, false)
