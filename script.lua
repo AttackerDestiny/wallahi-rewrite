@@ -1411,11 +1411,30 @@ honeyLast = localPlayer.CoreStats.Honey.Value,
 beesmas = workspace.Toys:FindFirstChild("Beesmas Tree") ~= nil,
 start = os.clock(),
 }
+local characterCache,rootCache,humanoidCache
+local function refreshCharacterCache()
+local character=localPlayer.Character
+if not character then
+character=localPlayer.CharacterAdded:Wait()
+end
+if character~=characterCache then
+characterCache=character;rootCache=nil;humanoidCache=nil
+end
+return character
+end
 local function getRootPart()
-return localPlayer.Character:WaitForChild("HumanoidRootPart")
+local character=refreshCharacterCache()
+if not rootCache or rootCache.Parent~=character then
+rootCache=character:WaitForChild("HumanoidRootPart")
+end
+return rootCache
 end
 local function getHumanoid()
-return localPlayer.Character:WaitForChild("Humanoid")
+local character=refreshCharacterCache()
+if not humanoidCache or humanoidCache.Parent~=character then
+humanoidCache=character:WaitForChild("Humanoid")
+end
+return humanoidCache
 end
 local threadCount = 0
 local secureCall = nil
@@ -1895,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-144-runtime-memory-audit", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-145-hotpath-cache-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2071,13 +2090,10 @@ connection:Enable()
 end
 end
 local function distanceTo(target, flat)
-local position = getRootPart().Position
-local vector = flat
-if vector then
-local z = target.Z
-vector = Vector3.new(target.X, getRootPart().Position.Y, z)
-end
-return (position - (vector or target)).magnitude
+local p=getRootPart().Position
+local dx,dy,dz=target.X-p.X,target.Y-p.Y,target.Z-p.Z
+if flat then dy=0 end
+return math.sqrt(dx*dx+dy*dy+dz*dz)
 end
 local function findMatch(list, text, byKey)
 if not byKey then
@@ -2385,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.144"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.145"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -5360,12 +5376,14 @@ end
 vector = Vector3.new(x - 5, nil, z - 5)
 end
 end
+local fieldRayParams=RaycastParams.new()
+fieldRayParams.FilterDescendantsInstances={workspace.FlowerZones}
+fieldRayParams.FilterType=Enum.RaycastFilterType.Include
+local fieldRayOffset=Vector3.new(0,-35,0)
+local fieldRayDir=Vector3.new(0,50,0)
 getFieldAt = function(point)
-local raycastParams = RaycastParams.new()
-raycastParams.FilterDescendantsInstances = { workspace.FlowerZones }
-raycastParams.FilterType = Enum.RaycastFilterType.Include
-local hit = workspace:Raycast(point - Vector3.new(0, 35, 0), Vector3.new(0, 50, 0), raycastParams)
-if not hit or hit.Instance.Parent.Name ~= "FlowerZones" then
+local hit=workspace:Raycast(point+fieldRayOffset,fieldRayDir,fieldRayParams)
+if not hit or hit.Instance.Parent.Name~="FlowerZones" then
 return
 end
 return hit.Instance
@@ -14693,7 +14711,10 @@ if not expireRunning then
 expireRunning = true
 task.spawn(function()
 while expireCount > 0 do
-RunService.Heartbeat:Wait()
+local nextAt=expireHeap[1] and expireHeap[1].At or 0
+local delay=nextAt-os.clock()
+if delay<=0 then delay=0.02 elseif delay>0.1 then delay=0.1 end
+task.wait(delay)
 expireFlush(os.clock())
 end
 expireRunning = false
@@ -23059,6 +23080,7 @@ while RunService.Heartbeat:Wait() do
 local faceNow=os.clock()
 if faceNow<nextFaceAt then continue end
 nextFaceAt=faceNow+0.08
+if not cfg.face.fires then state.stopdig=nil end
 if not cfg.autofarm.enabled or not (not state.stop and not state.stopface) then
 if not state.questgyro and state.gyro then
 state.gyro:Destroy()
@@ -25213,7 +25235,7 @@ end
 v156 = string.gsub(string.gsub(text, "%(%d+ royal jell", ""), "%(rank", "")
 v157 = string.match(v156, "%(([^)]+)%)")
 if not v157 then
-logger.warn(v156, color)
+logger.warn(v156, toyColor)
 return
 end
 v158 = string.gsub(v157, "s", "")
@@ -25582,7 +25604,7 @@ end
 v156 = string.gsub(string.gsub(text, "%(%d+ royal jell", ""), "%(rank", "")
 v157 = string.match(v156, "%(([^)]+)%)")
 if not v157 then
-logger.warn(v156, color)
+logger.warn(v156, toyColor)
 return
 end
 v158 = string.gsub(v157, "s", "")
@@ -25811,7 +25833,7 @@ if ok then
 stickerPrinter("Sticker Printer")
 end
 end
-if not (not cfg.toys.hiddenstickers or true) then
+if cfg.toys.hiddenstickers then
 local closestSticker = nil
 for k in pairs(tracked.stickers) do
 if not ((k.Position - Vector3.new(96, 30, 595)).magnitude < 300) then
@@ -27911,7 +27933,7 @@ local bees = state.bees
 local debugCrabOnly = state.debugCrabForce == true
 if not debugCrabOnly and shouldConvert() then convertHoney();return end
 if not debugCrabOnly then
-if not (not cfg.stickbug.enabled or true) then
+if cfg.stickbug.enabled then
 stickBugChallenge()
 end
 if not (not combat.killkingbeetle or not (not combat.babylove or buffs.BabyLove)) then
@@ -28494,7 +28516,7 @@ local dbg=getgenv().WallahiCrabStatus
 if dbg and dbg.State=="after-fight" then dbg.State="done" end
 end
 if not debugCrabOnly then
-if not (not combat.killcommando and not combat.commandohelp or true) then
+if combat.killcommando or combat.commandohelp then
 killCommando()
 end
 if not (not cfg.beesmas.snowbear or not (bees >= 5)) then
