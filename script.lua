@@ -1903,7 +1903,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-113-clover-ladder-native", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-114-arceus-full", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2471,7 +2471,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.113"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.114"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -7131,23 +7131,29 @@ do
 	end
 
 	input.prepareInput = function()
-		if VirtualInputManager and type(VirtualInputManager.SendMouseButtonEvent) == "function" then
+		if type(mouse1press) == "function" and type(mouse1release) == "function" then
+			pcall(mouse1press, 0, 0)
+			pcall(mouse1release, 0, 0)
+		elseif type(mouse1click) == "function" then
+			pcall(mouse1click, 0, 0)
+		elseif VirtualInputManager and type(VirtualInputManager.SendMouseButtonEvent) == "function" then
 			pcall(function()
 				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, localPlayer, 1)
 				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, localPlayer, 1)
 			end)
-		elseif type(mouse1click) == "function" then
-			pcall(mouse1click)
 		end
 		RunService.Heartbeat:Wait()
 	end
 
 	input.pressKey = function(key, hold)
-		local sent = false
-		if VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
-			sent = pcall(function() VirtualInputManager:SendKeyEvent(true, key, false, localPlayer) end)
+		local nativePressed = false
+		if type(keypress) == "function" then
+			nativePressed = pcall(keypress, key)
 		end
-		if not sent and type(keypress) == "function" and key and key.Name then pcall(keypress, key.Name) end
+		local vimPressed = false
+		if not nativePressed and VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
+			vimPressed = pcall(function() VirtualInputManager:SendKeyEvent(true, key, false, localPlayer) end)
+		end
 		if key == Enum.KeyCode.Space then
 			local hum = getHumanoid()
 			if hum then hum.Jump = true end
@@ -7158,10 +7164,10 @@ do
 			RunService.Heartbeat:Wait()
 		end
 
-		if sent and VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
+		if nativePressed and type(keyrelease) == "function" then
+			pcall(keyrelease, key)
+		elseif vimPressed and VirtualInputManager and type(VirtualInputManager.SendKeyEvent) == "function" then
 			pcall(function() VirtualInputManager:SendKeyEvent(false, key, false, localPlayer) end)
-		elseif type(keyrelease) == "function" and key and key.Name then
-			pcall(keyrelease, key.Name)
 		end
 		RunService.Heartbeat:Wait()
 	end
@@ -62281,7 +62287,6 @@ do
 
 			return true
 			end
-		end
 
 		v128 = function()
 			if not ((not cfg.puffshrooms.enabled or not findPuffshroom()) and (not cfg.sprouts.enabled or not findSprout())) then
@@ -67311,6 +67316,8 @@ end
 		end
 	end
 
+	end
+
 	autofarmLoop = function()
 		while RunService.Heartbeat:Wait() do
 			if state.debugCrabForce and not state.stop then
@@ -70678,7 +70685,9 @@ Are you sure you want to enable it?]])
 
 				antiLagFolder.AddSwitch("Anti Lag", function(enabled)
 					if not (not enabled or connections:Get("antilag")) then
-						settings().Rendering.QualityLevel = "Level01"
+						if type(settings) == "function" then
+							pcall(function() settings().Rendering.QualityLevel = "Level01" end)
+						end
 						workspace.Terrain.WaterWaveSize = 0
 						workspace.Terrain.WaterWaveSpeed = 0
 						workspace.Terrain.WaterReflectance = 0
