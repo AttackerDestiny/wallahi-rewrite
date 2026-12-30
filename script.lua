@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-133-walk-recovery", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-134-tween-fallback", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.133"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.134"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -9064,8 +9064,9 @@ end
 local walker=isTweenMode and nativeAtlasTweenWalker or nativeAtlasWalker
 do local h=getHumanoid(); if h and not h.AutoRotate then h.AutoRotate=true end end
 local ok,why=pcall(walker,to,stepLabel)
-if not ok and isTweenMode and type(why)=="string" and (string.find(why,"No owned game platform beneath tween route",1,true) or string.find(why,"Native ladder route required",1,true)) then
-ok,why=pcall(nativeAtlasWalker,to,stepLabel)
+if not ok and isTweenMode and type(why)=="string" and why~="return" and why~="Walk superseded" and why~="No accessible Atlas tween route" and not string.find(why,"Access blocked",1,true) and not string.find(why,"Character changed",1,true) then
+local fallbackOk,fallbackWhy=pcall(nativeAtlasWalker,to,stepLabel)
+if fallbackOk then ok=true;why=nil else why=fallbackWhy end
 end
 if not ok then
 if why=="Walk superseded"then error("return",0)end
