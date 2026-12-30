@@ -1845,7 +1845,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-119-fps-pass", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-120-fps-pass", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2332,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.119"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.120"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -36167,9 +36167,9 @@ end
 end, "antilag", "norender")
 antiLagFolder.AddSwitch("Hide Other Players", function(n)
 if n and not connections:Get("antilagplayers") then
-for n, n in game.Players:GetPlayers() do
-if n ~= localPlayer then
-n.Character:Destroy()
+for _, otherPlayer in ipairs(game.Players:GetPlayers()) do
+if otherPlayer ~= localPlayer and otherPlayer.Character then
+otherPlayer.Character:Destroy()
 end
 end
 connections:Add("antilagplayers", game.Players.PlayerAdded:Connect(function(n)
