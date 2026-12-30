@@ -1901,7 +1901,7 @@ local wallahiStartupCheckpoint = (function()
     local started = os.clock()
     local lastYield = started
     local finished = false
-    local progress = {Build = "visible-walk-101-surface-exact", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+    local progress = {Build = "visible-walk-103-route-edge-nostall", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
     _G.WallahiStartup = progress
     if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
     return function(stage, complete)
@@ -2469,7 +2469,7 @@ do
 		end
 	end))
 
-	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.101"
+	local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.103"
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 	local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 
@@ -8916,7 +8916,7 @@ return function(H)
  end
  local function bodyClear(rootPoint,character)
   clearanceParams.FilterDescendantsInstances=character and{character}or{}
-  local parts=workspace:GetPartBoundsInBox(CFrame.new(rootPoint.X,rootPoint.Y+.3,rootPoint.Z),Vector3.new(2.4,2.4,2.4),clearanceParams)
+  local parts=workspace:GetPartBoundsInBox(CFrame.new(rootPoint.X,rootPoint.Y+.45,rootPoint.Z),Vector3.new(1.8,2.1,1.8),clearanceParams)
   for _,part in ipairs(parts)do
    if not isThinOverlay(part)then return false end
   end
@@ -8933,7 +8933,7 @@ return function(H)
    if previous then
     local dy=math.abs(p.Y-previous.Y)
     local horizontal=flatDistance(p,previous)
-    if dy>1.6 or(dy>0 and horizontal<=.01)or(dy/math.max(horizontal,.01)>2.2)then return false end
+    if dy>2.2 or(dy>0 and horizontal<=.01)or(dy/math.max(horizontal,.01)>3.0)then return false end
    end
    if (i-1)%step==0 or i==last then
     if not bodyClear(Vector3.new(p.X,p.Y+TWEEN_GROUND_BIAS,p.Z),character)then return false end
@@ -9418,13 +9418,9 @@ return function(H)
    end
    return nil
   end
+  local dropEdgeCache={}
   local function legitDrop(target,character)
    local hum=H.humanoid()
-   stopTween()
-   pcall(function()
-    if hum:GetState()==Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
-   end)
-   H.wait()
    local start=H.root().Position
    local started=H.clock()
    local offset=measureRootOffset()
@@ -9434,7 +9430,15 @@ return function(H)
    local leftGround=false
    local fallFrom=start.Y
    local fallStart=nil
-   local edge=findDropEdge(start,landing,offset,character)
+   -- Find the real lip before stopping the surface tween; no prepare-frame stall.
+   local cacheKey=math.floor(start.X*2)..":"..math.floor(start.Z*2)..">"..math.floor(landing.X*2)..":"..math.floor(landing.Z*2)
+   local edge=dropEdgeCache[cacheKey]
+   if edge==nil then edge=findDropEdge(start,landing,offset,character) or false;dropEdgeCache[cacheKey]=edge end
+   if edge==false then edge=nil end
+   stopTween()
+   pcall(function()
+    if hum:GetState()==Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
+   end)
    if edge then
     local walkUntil=started+math.clamp(edge.dist/walkSpeed+.9,1.2,2.8)
     local push=Vector3.new(landing.X-start.X,0,landing.Z-start.Z)
@@ -9651,7 +9655,14 @@ return function(H)
      if(firstTarget.DropTries or 0)>=2 then dropSkip[firstTarget]=true
      else
       firstTarget.DropTries=(firstTarget.DropTries or 0)+1
-      if legitDrop(firstTarget.Position,character)then targetIndex+=1;continue end
+      if legitDrop(firstTarget.Position,character)then
+       targetIndex+=1
+       while targetIndex<=#targets do
+        local nt=targets[targetIndex]
+        if flatDistance(H.root().Position,nt.Target)<=math.max(nt.Radius or TWEEN_ARRIVE_RADIUS,3.5) and math.abs(H.root().Position.Y-nt.Target.Y)<=4 then targetIndex+=1 else break end
+       end
+       continue
+      end
       dropSkip[firstTarget]=true
      end
     end
@@ -9774,7 +9785,7 @@ return function(H)
      end
      if (root-lastPosition).Magnitude>=.05 then lastPosition=root;lastProgress=H.clock()end
      local still=H.clock()-lastProgress
-     if still>=math.max(.10,frameDt*1.45) then
+     if still>=math.max(.24,frameDt*2.4) then
       stalled=true
       report.Stalls=(report.Stalls or 0)+1
       report.MaxStall=math.max(report.MaxStall or 0,still)
@@ -61767,10 +61778,10 @@ do
 								local here=liveRoot.Position
 								local urgent=warnMin<31
 								local diskEmergency=warnMin<28
-								local zMin,zMax=fieldMinZ,(urgent and (fz+10) or fieldMaxZ)
+								local zMin,zMax=fieldMinZ,(urgent and (fz+6) or fieldMaxZ)
 								-- find the nearest safe token while avoiding active blast disks and the crab's claw column
 								local tokenPos=nil
-								if tracked and tracked.tokens and not urgent and hp>liveHum.MaxHealth*.72 then
+								if tracked and tracked.tokens and not urgent and os.clock()>=coconutUntil and hp>liveHum.MaxHealth*.72 then
 									local best=52
 									local movingCrab=os.clock()<crabMoveUntil
 									for token in pairs(tracked.tokens) do
@@ -61845,6 +61856,25 @@ do
 										local cx=math.clamp(here.X+dx*len,fieldMinX,fieldMaxX)
 										local cz=math.clamp(here.Z+dz*len,zMin,zMax)
 										local sc=threatScore(cx,cz)+tangentBoost+math.random()*1.2
+										-- Penalise any candidate whose straight travel path crosses a blast disk or (while the crab is locked) its claw column.
+										local ax,az=here.X,here.Z
+										local wdx,wdz=cx-ax,cz-az
+										local seg2=wdx*wdx+wdz*wdz
+										local function segDist(px,pz)
+											local tt=seg2>.0001 and math.clamp(((px-ax)*wdx+(pz-az)*wdz)/seg2,0,1)or 0
+											local qx,qz=ax+wdx*tt,az+wdz*tt
+											return math.sqrt((px-qx)^2+(pz-qz)^2)
+										end
+										local unsafe=false
+										for i=1,#disks do
+											local dp=disks[i]
+											if segDist(dp.X,dp.Z)<22 then unsafe=true;break end
+										end
+										if not unsafe and crabPos and not diskEmergency and os.clock()>=crabMoveUntil then
+											local colR=(hp<=liveHum.MaxHealth*.78)and 30 or 25
+											if math.min(ax,cx)<crabPos.X+colR and math.max(ax,cx)>crabPos.X-colR then unsafe=true end
+										end
+										if unsafe then sc=sc-600 end
 										if os.clock()<coconutUntil then sc=sc+math.random()*2 end
 										if tokenPos and not urgent then
 											local td=math.sqrt((cx-tokenPos.X)^2+(cz-tokenPos.Z)^2)
