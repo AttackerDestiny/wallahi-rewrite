@@ -1845,7 +1845,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-124-quest-throttle", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-125-coop-planning", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2332,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.124"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.125"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7009,6 +7009,14 @@ end
 return true
 end
 entry.standingNodes=entry.standingNodes or {}
+local planYieldAt=os.clock()+0.012
+local function planYield()
+if os.clock()>=planYieldAt then
+if coroutine.isyieldable and not coroutine.isyieldable() then return end
+task.wait()
+planYieldAt=os.clock()+0.015
+end
+end
 local function cachedStanding(k,nodePosition)
 local cached=entry.standingNodes[k]
 if cached==nil then cached=standingNode(nodePosition);entry.standingNodes[k]=cached end
@@ -7024,6 +7032,7 @@ end
 table.sort(startCandidates,function(x,y)return x.d<y.d end)
 table.sort(goalCandidates,function(x,y)return x.d<y.d end)
 for _,c in ipairs(startCandidates) do
+planYield()
 local k=c.k
 if not (rejected and rejected.Starts and rejected.Starts[k]) then
 local nodePosition=nodePositions[k]
@@ -7037,6 +7046,7 @@ end
 end
 end
 for _,c in ipairs(goalCandidates) do
+planYield()
 if c.d>huge2+20 then break end
 local k=c.k
 local nodePosition=nodePositions[k]
@@ -7062,6 +7072,7 @@ local cameFrom = {}
 local huge3 = math.huge
 local expansions=0
 while true do
+planYield()
 expansions+=1
 if expansions>12000 then break end
 local currentNode = nil
