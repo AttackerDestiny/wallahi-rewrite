@@ -1914,7 +1914,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-148-feature-safety-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-149-blender-quest-fixes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2401,7 +2401,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.148"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.149"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -24851,7 +24851,9 @@ loot = true,
 }, 20)
 end
 end
-useBlender = function(recipe, count, speedUp, logPrefix, checkOnly)
+useBlender = function(recipe, count, speedUp, logPrefix, checkOnly, depth)
+depth=depth or 0
+if depth>3 then return false end
 local playerCache = gameApi:Cache()
 local blenderState = playerCache.BlenderState
 if blenderState then
@@ -24868,7 +24870,7 @@ local loadTime2 = playerCache.LoadTime
 local startTime2 = blenderState.StartTime
 local remainingTime = totalTime - (baseElapsed2 + (workspace:GetServerTimeNow() - loadTime2) - startTime2)
 setTimer("Blender", os.time() + remainingTime)
-return
+return false
 end
 jobStart("Claiming x" .. blenderState.Count, blenderState.Recipe, "from Blender")
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
@@ -24878,8 +24880,9 @@ task.wait(1)
 error("return", 0)
 end
 if checkOnly then
-return
+return false
 end
+if type(count)~="number" or count<=0 then return false end
 local recipeInfo = secureCall(gameApi.Blender, recipe)
 local requiredIngredients = {}
 local missingIngredients = {}
@@ -24896,11 +24899,12 @@ if cfg.toys.progblender then
 jobStart(logPrefix, "Crafting x" .. count, recipe)
 logger.log(logPrefix, "Missing x" .. missingIngredient.Amount, missingIngredient.Type)
 end
+local handledMissing=false
 if locations.blender[missingIngredient.Type] then
-useBlender(missingIngredient.Type, missingIngredient.Amount, speedUp, logPrefix)
+handledMissing=useBlender(missingIngredient.Type, missingIngredient.Amount, speedUp, logPrefix, false, depth+1)==true
 end
-setTimer("Blender", os.time() + 15)
-return
+if not handledMissing then setTimer("Blender", os.time() + 15) end
+return handledMissing
 end
 jobStart(logPrefix, "Crafting x" .. count, recipe)
 goTo(workspace.Toys.Blender.Platform.Position, "Blender")
@@ -24912,7 +24916,9 @@ gameApi:CacheSet("BlenderState", BlenderCommand)
 if not (not speedUp or not inventory:Has({ Ticket = count / recipeInfo.AutoCompletePerTicket })) then
 gameApi:Event("BlenderCommand", "SpeedUpOrder")
 end
+return true
 end
+return false
 end
 local function nectarCondenser(label)
 local selectedCount = 0
@@ -29974,10 +29980,11 @@ task.wait(1)
 error("return", 0)
 end
 task.wait(0.25)
+local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool then
-autoquest.oldtool = gameApi:Cache("EquippedCollector")
+if not autoquest.oldtool and previousCollector then
+autoquest.oldtool=previousCollector
 saveConfig()
 end
 end
@@ -30165,10 +30172,11 @@ task.wait(1)
 error("return", 0)
 end
 task.wait(0.25)
+local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool then
-autoquest.oldtool = gameApi:Cache("EquippedCollector")
+if not autoquest.oldtool and previousCollector then
+autoquest.oldtool=previousCollector
 saveConfig()
 end
 end
@@ -30351,10 +30359,11 @@ task.wait(1)
 error("return", 0)
 end
 task.wait(0.25)
+local previousCollector=gameApi:Cache("EquippedCollector")
 gameApi:Event("ItemPackageEvent", "Equip", { Type = v134.Tool, Category = "Collector" })
 gameApi:CacheUpdate()
-if not autoquest.oldtool then
-autoquest.oldtool = gameApi:Cache("EquippedCollector")
+if not autoquest.oldtool and previousCollector then
+autoquest.oldtool=previousCollector
 saveConfig()
 end
 end
@@ -30592,7 +30601,7 @@ task.wait(1)
 error("return", 0)
 end
 task.wait(0.25)
-gameApi:Event("ItemPackageEvent", "Equip", { Type = autoquest.oldtool, Category = "Collectors" })
+gameApi:Event("ItemPackageEvent", "Equip", { Type = autoquest.oldtool, Category = "Collector" })
 gameApi:CacheUpdate()
 autoquest.oldtool = false
 saveConfig()
