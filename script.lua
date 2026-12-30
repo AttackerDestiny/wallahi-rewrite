@@ -1886,7 +1886,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-135-sprout-perf-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-136-firefly-perf-logs", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2373,7 +2373,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.135"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.136"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -26777,12 +26777,16 @@ if not (not field2 or not availableFields[field2.Name]) then
 local now = os.clock()
 local seenFireflies = {}
 reportStatus(3)
-jobStart("Fireflies: Found in", field2.Name)
+local fireflyJob="Fireflies: Found in "..field2.Name
+jobStart(fireflyJob)
 setField(field2.Name)
+local nextFireflyAt=0
 while not (not cfg.autofarm.farmfireflies or not ((Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and os.clock() - now < 120)) do
 if not RunService.Heartbeat:Wait() then
 break
 end
+if os.clock()<nextFireflyAt then continue end
+nextFireflyAt=os.clock()+.12
 local ok, result = pcall(function()
 if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 local v126 = nil
@@ -26790,7 +26794,9 @@ if firefly then
 local field = getFieldAt(firefly.Position)
 if not (not field or not availableFields[field.Name]) then
 if field2.Name ~= field.Name then
-jobStart("Fireflies: Found in", field.Name)
+jobFinish(fireflyJob)
+fireflyJob="Fireflies: Found in "..field.Name
+jobStart(fireflyJob)
 end
 field2 = field
 setField(field.Name)
@@ -26823,6 +26829,7 @@ logger.warn(result)
 task.wait(1)
 end
 end
+jobFinish(fireflyJob)
 end
 end
 end
