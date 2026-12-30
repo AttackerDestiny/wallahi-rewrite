@@ -1911,7 +1911,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-151-antpass-sprout-hotpaths", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-152-quest-hrp-guards", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2398,7 +2398,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.151"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.152"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -30036,7 +30036,7 @@ continue
 end
 end
 v141 = workspace:FindFirstChild(v152.Name)
-if v141 then
+if v141 and v141.HumanoidRootPart then
 questData.players[v152.Name] = {
 time = os.clock(),
 pos = v141.HumanoidRootPart.Position,
@@ -30046,7 +30046,7 @@ end
 end
 for k, player in pairs(questData.players) do
 v142 = workspace:FindFirstChild(k)
-if not (not v142 or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
+if not (not v142 or not v142.HumanoidRootPart or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
 v143 = getFieldAt(v142.HumanoidRootPart.Position)
 if not (not v143 or not availableFields[v143.Name]) then
 questData:Status("Auto Quest: Sharing jelly beans with", k, "in", v143.Name)
@@ -30228,7 +30228,7 @@ continue
 end
 end
 v141 = workspace:FindFirstChild(v152.Name)
-if v141 then
+if v141 and v141.HumanoidRootPart then
 questData.players[v152.Name] = {
 time = os.clock(),
 pos = v141.HumanoidRootPart.Position,
@@ -30238,7 +30238,7 @@ end
 end
 for k, player in pairs(questData.players) do
 v142 = workspace:FindFirstChild(k)
-if not (not v142 or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
+if not (not v142 or not v142.HumanoidRootPart or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
 v143 = getFieldAt(v142.HumanoidRootPart.Position)
 if not (not v143 or not availableFields[v143.Name]) then
 questData:Status("Auto Quest: Sharing jelly beans with", k, "in", v143.Name)
@@ -30415,14 +30415,14 @@ continue
 end
 end
 v141 = workspace:FindFirstChild(otherPlayer.Name)
-if v141 then
+if v141 and v141.HumanoidRootPart then
 questData.players[otherPlayer.Name] = { time = os.clock(), pos = v141.HumanoidRootPart.Position }
 end
 end
 end
 for k, player in pairs(questData.players) do
 v142 = workspace:FindFirstChild(k)
-if not (not v142 or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
+if not (not v142 or not v142.HumanoidRootPart or not ((v142.HumanoidRootPart.Position - player.pos).magnitude > 5)) then
 v143 = getFieldAt(v142.HumanoidRootPart.Position)
 if not (not v143 or not availableFields[v143.Name]) then
 questData:Status("Auto Quest: Sharing jelly beans with", k, "in", v143.Name)
@@ -30593,7 +30593,7 @@ end
 end
 end
 if not tool_ and autoquest.oldtool then
-if not localPlayer.Character:FindFirstChild(autoquest.oldtool) then
+if localPlayer.Character and not localPlayer.Character:FindFirstChild(autoquest.oldtool) then
 local name = nil
 local oldtool = autoquest.oldtool
 if table.find(gameApi:Cache().Collectors, oldtool) then
@@ -30632,8 +30632,17 @@ getHumanoid().Health = 0
 localPlayer.CharacterAdded:Wait()
 task.wait(1)
 end
+else
+autoquest.oldtool = false
+saveConfig()
 end
+else
+autoquest.oldtool = false
+saveConfig()
 end
+else
+autoquest.oldtool = false
+saveConfig()
 end
 end
 end
@@ -33153,7 +33162,7 @@ end
 end
 else
 local v136 = workspace:FindFirstChild(cfg.misc.follow)
-if v136 then
+if v136 and v136.HumanoidRootPart then
 local field = getFieldAt(v136.HumanoidRootPart.Position)
 if not (not field or not (field ~= state.followfield and not (not availableFields[field.Name] or not (not cfg.misc.followfieldblacklist or not cfg.misc.followfieldblacklist[field.Name])))) then
 state.followfield = field
