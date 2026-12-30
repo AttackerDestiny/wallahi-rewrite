@@ -1,4 +1,4 @@
-﻿-- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
+-- Standalone Atlas loader. Never clears a half-loaded session or stacks Atlas.
 local env=(type(getgenv)=="function"and getgenv())or _G
 if env.WallahiLoaderActive then
     warn("[wallahi] This loader is already active; inspect WallahiLoader/WallahiStartup")

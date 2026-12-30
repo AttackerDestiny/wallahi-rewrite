@@ -1,9 +1,9 @@
-﻿# wallahi
+# wallahi
 
 Visible Atlas v1.0 build based on the user-supplied source. Original authorship and account access decisions remain. Atlas and Feather use separate loaders.
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/AttackerDestiny/wallahi/main/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/AttackerDestiny/wallahi-rewrite/main/loader.lua"))()
 ```
 
 Current build: `visible-walk-101-surface-exact`. Native walking/jump/glider controls remain; speed overrides, collision bypasses, artificial combat platforms and movement-force creation are removed. UI transitions apply instantly; the full native Atlas UI remains. Saved movement preferences cannot restore removed features. Native visible checkbox/slider setters are exported for Feather to verify actual settings. Night Memory Match stays disabled.
