@@ -1845,7 +1845,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-125-coop-planning", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-126-smooth-fps", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -2332,7 +2332,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.125"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.126"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -22988,7 +22988,7 @@ local nextFaceAt=0
 while RunService.Heartbeat:Wait() do
 local faceNow=os.clock()
 if faceNow<nextFaceAt then continue end
-nextFaceAt=faceNow+0.06
+nextFaceAt=faceNow+0.08
 if not cfg.autofarm.enabled or not (not state.stop and not state.stopface) then
 if not state.questgyro and state.gyro then
 state.gyro:Destroy()
@@ -32931,7 +32931,7 @@ end
 if cfg.autoquest.enabled then
 local aqNow=os.clock()
 if aqNow>=(state.nextAutoQuestAt or 0) then
-state.nextAutoQuestAt=aqNow+1
+state.nextAutoQuestAt=aqNow+2
 v129(options)
 end
 end
@@ -33159,7 +33159,7 @@ state.stopcollectionBusy = nil
 end
 local now=os.clock()
 if now>=nextCoreAt then
-nextCoreAt=now+0.08
+nextCoreAt=now+0.12
 local n, O = pcall(function()
 if cfg.rbc.enabled then
 rbcAmuletCheck()
@@ -33177,7 +33177,7 @@ task.wait(1)
 end
 end
 if now>=nextAuxAt then
-nextAuxAt=now+0.22
+nextAuxAt=now+0.30
 local okAux, errAux = pcall(v134)
 if not okAux and errAux ~= "return" and not string.find(tostring(errAux), "invalid key to 'next'", 1, true) then
 task.wait()
@@ -33535,7 +33535,7 @@ threads:Add("autodig", function()
 while RunService.Heartbeat:Wait() do
 if not state.stop and not state.stopdig then
 secureCall(gameApi.LocalCollect)
-task.wait(0.25)
+task.wait(0.35)
 end
 end
 end)
