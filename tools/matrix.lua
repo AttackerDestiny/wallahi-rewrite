@@ -191,10 +191,10 @@ local okAll, errAll = pcall(function()
                                         stillSince = nil
                                     end
                                     local rep = _G.AtlasWalkReport
-                                    if type(rep) == "table" and rep.WaypointTarget then
+                                    if type(rep) == "table" and (rep.SteerTarget or rep.WaypointTarget) then
                                         local target = nil
                                         local okv, parsed = pcall(function()
-                                            local x, y, z = tostring(rep.WaypointTarget):match("([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+)")
+                                            local x, y, z = tostring(rep.SteerTarget or rep.WaypointTarget):match("([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+)")
                                             if x then return Vector3.new(tonumber(x), tonumber(y), tonumber(z)) end
                                         end)
                                         target = okv and parsed or nil
