@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.296"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.297"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8785,6 +8785,7 @@ if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then return hit.Posi
 return nil
 end
 local best,bestScore=nil,math.huge
+local direct,directScore=nil,math.huge
 for dx=8,18,2 do
 for dz=-17,-13,2 do
 local sx,sz=target.X+dx,target.Z+dz
@@ -8795,16 +8796,25 @@ local shelfRoot=sy+offset-TWEEN_GROUND_BIAS
 local plateauRoot=py+offset-TWEEN_GROUND_BIAS
 local rise1=shelfRoot-root.Y
 local rise2=plateauRoot-shelfRoot
-dbg.cells[#dbg.cells+1]=string.format("dx%d dz%d sy%.1f py%.1f r1%.1f r2%.1f",dx,dz,sy,py,rise1,rise2)
-if rise1>=4 and rise1<=17 and rise2>=2 and rise2<=18 and math.abs(plateauRoot-target.Y)<=6 then
+local rootToPlateau=plateauRoot-root.Y
+local flatRootPlateau=math.sqrt((px-root.X)^2+(pz-root.Z)^2)
+dbg.cells[#dbg.cells+1]=string.format("dx%d dz%d sy%.1f py%.1f r1%.1f r2%.1f dr%.1f f%.1f",dx,dz,sy,py,rise1,rise2,rootToPlateau,flatRootPlateau)
+if math.abs(plateauRoot-target.Y)<=6 then
+if rise1>=4 and rise1<=17 and rise2>=2 and rise2<=18 then
 local score=math.abs(dx-12)*10+math.abs(dz+15)
 if score<bestScore then bestScore=score;best={sx,sy,sz,px,py,pz} end
+elseif root.Y>=shelfRoot-2.5 and rootToPlateau>=4 and rootToPlateau<=17 and flatRootPlateau<=14 then
+local score=flatRootPlateau
+if score<directScore then directScore=score;direct={px,py,pz} end
 end
 end
 end
 end
-if not best then return nil end
-return Vector3.new(best[1],best[2],best[3]),Vector3.new(best[4],best[5],best[6])
+end
+if direct then dbg.mode='direct';return nil,Vector3.new(direct[1],direct[2],direct[3]),true end
+if not best then dbg.reject='nocell';return nil end
+dbg.mode='twoStep'
+return Vector3.new(best[1],best[2],best[3]),Vector3.new(best[4],best[5],best[6]),false
 end
 local function run()
 report.TweenPlanSeconds=nil
@@ -8886,12 +8896,13 @@ refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
 local handled=false
 if(kind=='Jump'or kind=='Jump1')and math.abs(w.Position.X+384)<=8 and math.abs(w.Position.Z-481)<=8 and math.abs(w.Position.Y-95)<=8 then
-local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
-report.ClimbBranch='jump';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau)
-if okFind and shelf and plateau then
+local okFind,shelf,plateau,direct=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
+report.ClimbBranch='jump';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau);report.ClimbDirect=direct
+if okFind and plateau and(shelf or direct)then
 local okClimb,climbErr=pcall(function()
-tweenJump(shelf,character,jumpPoint)
-tweenJump(plateau,character,shelf)
+local prev=jumpPoint
+if shelf then tweenJump(shelf,character,prev);prev=shelf end
+tweenJump(plateau,character,prev)
 tweenJump(w.Position,character,plateau)
 end)
 report.ClimbOk=okClimb;report.ClimbErr=tostring(climbErr)
@@ -8911,12 +8922,13 @@ end
 else
 local handledNormal=false
 if math.abs(w.Position.X+384)<=8 and math.abs(w.Position.Z-481)<=8 and math.abs(w.Position.Y-95)<=8 then
-local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
-report.ClimbBranch='normal';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau)
-if okFind and shelf and plateau then
+local okFind,shelf,plateau,direct=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
+report.ClimbBranch='normal';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau);report.ClimbDirect=direct
+if okFind and plateau and(shelf or direct)then
 local okClimb,climbErr=pcall(function()
-tweenJump(shelf,character,path[i-1]and path[i-1].Position or H.root().Position)
-tweenJump(plateau,character,shelf)
+local prev=path[i-1]and path[i-1].Position or H.root().Position
+if shelf then tweenJump(shelf,character,prev);prev=shelf end
+tweenJump(plateau,character,prev)
 tweenJump(w.Position,character,plateau)
 end)
 report.ClimbOk=okClimb;report.ClimbErr=tostring(climbErr)
