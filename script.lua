@@ -1257,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-167-path-debug-exit-wait", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-168-climb-links", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.167"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.168"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6225,6 +6225,19 @@ end
 entry={raw=rawLinks,graph=graph,geometry={}};graphCache[key]=entry
 end
 local nodeLinks = entry.graph
+local function inClimbBox(p)
+return (p.X>=54 and p.X<=63 and p.Y>=2 and p.Y<=21 and p.Z>=214 and p.Z<=226) or (p.X>=90 and p.X<=109 and p.Y>=14 and p.Y<=37 and p.Z>=174 and p.Z<=198)
+end
+local function crossingClimb(a,b)
+if not a or not b or b.Y<=a.Y+1 then return false end
+local d=b-a
+local steps=math.max(1,math.ceil(d.Magnitude/.5))
+for i=0,steps do
+local t=i/steps
+if inClimbBox(a+d*t) then return true end
+end
+return false
+end
 local startNode = nil
 local goalNode = nil
 local huge = math.huge
@@ -6516,22 +6529,23 @@ end
 local currentPosition = nodePositions[currentNode]
 for k, link in pairs(nodeLinks[currentNode]) do
 local neighborPosition = nodePositions[k]
+local climbLink = neighborPosition and crossingClimb(currentPosition, neighborPosition) or false
 if nodePositions[k] and not closedSet[k] and link.label~="Reset"
 and not(link.label=="DiamondGlider"and capability.glider~=true)
 and not(gliderExits[link.label]and capability.glider~=true)
 and not (coconutLocked and link.label=="CoconutJump")
 and not (useCannon ~= true and cannonLabels[link.label])
 and not (rejected and rejected.Edges[currentNode] and rejected.Edges[currentNode][k])
-and not (cfg.vars.jumpshortcuts ~= true and
+and not (cfg.vars.jumpshortcuts ~= true and not climbLink and
 (link.label == "MultiJump" or link.label == "CoconutJump"
 or ((link.label == "Jump" or link.label == "Jump1")
 and (math.abs(neighborPosition.Y-currentPosition.Y)>5
 or (neighborPosition-currentPosition).Magnitude>18))))
 and not workspace:Raycast(currentPosition+Vector3.new(0,3,0),neighborPosition-currentPosition,gateParams)
 and (link.label~="Night"or nightEdge(currentPosition,neighborPosition))
-and (not((link.label=="Jump"or link.label=="Jump1")and neighborPosition.Y-currentPosition.Y>5)or nightEdge(currentPosition,neighborPosition)
+and (climbLink or not((link.label=="Jump"or link.label=="Jump1")and neighborPosition.Y-currentPosition.Y>5)or nightEdge(currentPosition,neighborPosition)
 or (link.label=="Jump1"and currentPosition.X<=-290 and currentPosition.Z>=330 and neighborPosition.X<=-290 and neighborPosition.Z>=330 and neighborPosition.Y>currentPosition.Y))
-and groundEdge(currentNode,k,link.label) then
+and (climbLink or groundEdge(currentNode,k,link.label)) then
 local baseCost = currentG
 local newCost
 if not useCannon or link.label == "" or link.label == "Jump" or link.label == "Jump1" or link.label == "CoconutJump" or link.label == "MultiJump" or link.label == "Drop" or link.label == "Wait" or (from - to).Magnitude < 300 then
@@ -6543,11 +6557,11 @@ if not openSet[k] then
 local v92 = newCost
 local magnitude2 = useCannon and 0 or (neighborPosition - goalPosition).Magnitude
 openSet[k] = { v92, magnitude2, v92 + magnitude2 }
-cameFrom[k] = { parent = currentNode, connection = link }
+cameFrom[k] = { parent = currentNode, connection = link, climb = climbLink }
 elseif newCost < openSet[k][1] then
 openSet[k][1] = newCost
 openSet[k][3] = newCost + openSet[k][2]
-cameFrom[k] = { parent = currentNode, connection = link }
+cameFrom[k] = { parent = currentNode, connection = link, climb = climbLink }
 end
 end
 end
@@ -6567,7 +6581,9 @@ break
 else
 local geometry=entry.geometry[cameFromEntry.parent]and entry.geometry[cameFromEntry.parent][parent]
 local approach=nightApproaches[tostring(nodePositions[cameFromEntry.parent])..":"..tostring(nodePositions[parent])]
-if approach then
+if cameFromEntry.climb then
+table.insert(pathPoints,1,{Position=standingNode(nodePositions[parent]),Label="",Steps=true})
+elseif approach then
 for i=#approach,1,-1 do local step=approach[i];table.insert(pathPoints,1,{Position=step.Position,Label=i==1 and cameFromEntry.connection.label or step.Label,Steps=step.Steps})end
 else
 table.insert(pathPoints, 1, { Position = (cameFromEntry.connection.label==""or geometry and geometry.steps)and standingNode(nodePositions[parent])or nodePositions[parent], Label = cameFromEntry.connection.label, FromId=cameFromEntry.parent, ToId=parent,
