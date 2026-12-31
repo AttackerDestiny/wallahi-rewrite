@@ -7161,6 +7161,10 @@ local previous=H.root().Position;local stuck=0;local stationarySamples=0;local l
 local groundedAt=last;local nextHopAt=0
 local bestDist=(H.root().Position-w.Position).Magnitude;local lastProgressAt=last
 local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'or kind=='Drop'
+local nextW=path[i+1]
+local earlyTarget=nil
+if nextW and math.abs(nextW.Position.X+404.789)<2 and math.abs(nextW.Position.Z-505.789)<2 and math.abs(nextW.Position.Y-110.951)<2 then earlyTarget=nextW.Position end
+local earlyNext=false
 if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY end
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
@@ -7174,15 +7178,18 @@ return true
 end
 while not arrived()do
 local rootWalk=H.root().Position
-local direction=w.Position-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
+local groundedTop=h.FloorMaterial~=Enum.Material.Air
+if earlyTarget and not earlyNext and not directed and groundedTop and not h.Jump and flat(earlyTarget)>=10.5 and flat(earlyTarget)<=13.5 then earlyNext=true;report.EarlyNextJump=true end
+local aim=earlyTarget and earlyNext and earlyTarget or w.Position
+local direction=aim-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
 local dMag=direction.Magnitude
-if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and w.Position.Y<=rootWalk.Y+4.5 then
+if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and aim.Y<=rootWalk.Y+4.5 then
 local step=math.max(h.WalkSpeed or 16,8)*math.min(report.FrameInterval or .033,.15)
 local mag=math.clamp((dMag*.85)/math.max(step,.05),.22,1)
 h:Move(direction*(mag/dMag),false)
 else
-h:MoveTo(w.Position)
+h:MoveTo(aim)
 end
 end
 H.wait();check();assert(H.character()==character and h.Health>0,'Character changed during walking')
@@ -7208,8 +7215,17 @@ local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
-local rise=w.Position.Y-position.Y
+if earlyNext then
+if grounded and flat(earlyTarget)<=2.5 and math.abs(position.Y-earlyTarget.Y)<=4 then break end
 if grounded and not h.Jump and now>=nextHopAt then
+nextHopAt=now+.2
+local ed=earlyTarget-position;ed=Vector3.new(ed.X,0,ed.Z)
+if ed.Magnitude>.05 then h:Move(ed*(1/ed.Magnitude),false)end
+h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;report.JumpRetries=(report.JumpRetries or 0)+1
+end
+end
+local rise=w.Position.Y-position.Y
+if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
@@ -7233,7 +7249,7 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) then h:MoveTo(w.Position);commanded=now end
+if not directed and not (grounded and h.Jump==true) then h:MoveTo(aim);commanded=now end
 end
 finishGlide();desired=nil
 end
