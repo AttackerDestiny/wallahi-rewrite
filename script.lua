@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-198-revert-yielding-tween-clean", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-199-steer-target-report", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.198"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.199"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8269,6 +8269,7 @@ end
 if align and align.Parent then align.Position=desired end
 local moveVector=desired-root
 moveVector=Vector3.new(moveVector.X,0,moveVector.Z)
+report.SteerTarget=tostring(desired)
 if active then
 if moveVector.Magnitude>.05 then
 local unit=moveVector*(1/moveVector.Magnitude)
@@ -8440,6 +8441,7 @@ if d<bestD then bestD=d;best=j end
 end
 cursor=best
 local desired=points[math.min(#points,cursor+3)]
+report.SteerTarget=tostring(desired)
 if active and active.align then active.align.Position=desired end
 local move=Vector3.new(desired.X-root.X,0,desired.Z-root.Z)
 if active then
