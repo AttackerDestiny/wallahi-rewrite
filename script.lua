@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-203-autoquest-interval-number", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-204-clear-console", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.203"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.204"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -2272,6 +2272,7 @@ local now = os.clock()
 local pendingLogs = {}
 local consoleLines = {}
 local consoleLabels = {}
+local lastLogKey, lastLogAt = nil, 0
 logger.print = function(level, textColor3, ...)
 local args = { ... }
 local message
@@ -2291,6 +2292,9 @@ formattedArgs[i] = serializeTable(argValue)
 end
 message = table.concat(formattedArgs, "\n")
 end
+local logKey = tostring(level) .. "|" .. message
+if logKey == lastLogKey and os.clock() - lastLogAt < 10 then return end
+lastLogKey, lastLogAt = logKey, os.clock()
 local prefix = "[" .. os.date("%X") .. "] [" .. level .. "] "
 local atBottom = ScrollingFrame.CanvasPosition.Y >= ScrollingFrame.AbsoluteCanvasSize.Y - ScrollingFrame.AbsoluteWindowSize.Y - 5
 for match in string.gmatch(message, "([^\n]+)") do
@@ -29058,14 +29062,6 @@ if not v132.text or v132.text ~= text then
 v132.text = text
 v132.texttime = os.clock()
 logger.log(text)
-else
-local texttime = v132.texttime
-if os.clock() - texttime > 30 then
-v132.text = text
-v132.texttime = os.clock()
-logger.log(text)
-return
-end
 end
 end,
 }
@@ -29161,8 +29157,8 @@ end
 v129 = function(options)
 local popStarAura = cfg.autofarm.autopopstar and (buffs["Pop Star Aura"] or buffs["Tidal Surge"]) or cfg.autofarm.autoscorchingstar and buffs["Scorching Star Aura"] or cfg.autofarm.autogummystar and buffs["Gummy Star Aura"]
 if not popStarAura and cfg.autoquest.claim2 then
-for k in pairs(cfg.autoquest.claim2) do
-if k ~= "Bee Bear" then
+for k, claimEnabled in pairs(cfg.autoquest.claim2) do
+if claimEnabled and k ~= "Bee Bear" then
 if k == "Brown Bear" or k == "Black Bear" or k == "Mother Bear" or not ((k ~= "Spirit Bear" or state.bees ~= 35) and (k ~= "Onett" or not (state.bees >= 30)) and not ((k == "Polar Bear" or k == "Honey Bee") and state.bees >= 15 or not ((k ~= "Dapper Bear" or not (not not (state.bees >= 10) and state.dapper)) and (k ~= "Riley Bee" or not (not not (state.bees >= 15) and state.redhq)) and (k ~= "Bucko Bee" or not state.bluehq) and (k ~= "Science Bear" or not (state.bees >= 10)) and (k ~= "Panda Bear" or not (state.bees >= 5))))) then
 wallahiTryClaim(k)
 end
