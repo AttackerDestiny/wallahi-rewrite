@@ -6,13 +6,13 @@ if env.WallahiLoaderActive then
 end
 assert(not _G.loading,"[wallahi] Atlas is already loading or a previous startup was interrupted. Use a clean session; another copy was not launched.")
 assert(not _G.atlas,"[wallahi] Atlas is already present. Unload it normally or use a clean session before switching builds.")
-local record={Build="visible-walk-248-landed-run-and-walk-step-jump",State="downloading",StartedAt=os.clock()}
+local record={Build="visible-walk-249-walk-jump-blocked-level-steps",State="downloading",StartedAt=os.clock()}
 env.WallahiLoader=record
 env.WallahiLoaderActive=true
 local ok,why=pcall(function()
     local compiler=loadstring or load
     assert(type(compiler)=="function","Executor does not expose a Luau compiler")
-    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@9ec056562a76cb9c58992ee4abbfb216a2b6801a/script.lua?t="..tostring(os.time()),true)
+    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@TEMPSCRIPT/script.lua?t="..tostring(os.time()),true)
     assert(type(source)=="string"and #source>1000,"Downloaded source is empty")
     record.State="compiling"
     local chunk=assert(compiler(source))
