@@ -1195,7 +1195,7 @@ local z=basePos.Z+math.sin(rad)*r
 local hit=workspace:Raycast(Vector3.new(x,basePos.Y+25,z),Vector3.new(0,-80,0),rp)
 if hit and hit.Normal and hit.Normal.Y>=0.55 and not climbBlockedPart(hit.Instance) then
 local fy=hit.Position.Y
-local body=workspace:GetPartBoundsInBox(CFrame.new(x,fy+2.6,z),Vector3.new(2.6,4.8,2.6),op)
+local body=workspace:GetPartBoundsInBox(CFrame.new(x,fy+2.7,z),Vector3.new(3.6,5.0,3.6),op)
 local clear=true
 for _,part in ipairs(body) do
 if part.CanCollide and part~=localPlayer.Character then clear=false;break end
@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-186-blocked-node-cache", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-187-safe-hive-stop-tolerance", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.186"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.187"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7048,6 +7048,7 @@ if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.Ju
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
 if w.Steps then return (H.root().Position-w.Position).Magnitude<=2 end
+if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
 if flat(w.Position)>5 then return false end
 local nextPoint=path[math.max(i+1,skip)]
 if nextPoint and H.clear and flat(w.Position)>1.25 and not H.clear(H.root().Position,nextPoint.Position)then return false end
@@ -8445,7 +8446,7 @@ if gkind~=''then
 if gkind=="CoconutJump" and #group>0 then group[#group].Radius=0.5 end
 break
 end
-group[#group+1]={Position=gw.Position,Radius=gw.Steps and TWEEN_STEP_RADIUS or TWEEN_ARRIVE_RADIUS,Index=i,Label=gkind}
+group[#group+1]={Position=gw.Position,Radius=(i==#path)and 1.5 or(gw.Steps and TWEEN_STEP_RADIUS or TWEEN_ARRIVE_RADIUS),Index=i,Label=gkind}
 i+=1
 end
 if #group>0 then
