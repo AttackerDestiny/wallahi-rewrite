@@ -7303,7 +7303,11 @@ if not speed or speed~=speed or speed<=0 then return 1 end
 return speed
 end
 local function liveSpeed()
-if activeGliderSpeedMode then return math.clamp(math.min(TWEEN_GLIDER_SPEED,rawMovespeed()*1.25),TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
+if activeGliderSpeedMode then
+local okG,humG=pcall(H.humanoid)
+if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
+return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+end
 return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
