@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.242"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.243"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8614,9 +8614,13 @@ end
 local deadline=H.clock()+18
 local maxY=H.root().Position.Y
 local nextJumpAt=0
+local lastTick=H.clock()
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path jump')
+local now=H.clock()
+local frameDt=math.clamp(now-lastTick,0.016,0.2)
+lastTick=now
 assert(H.clock()<deadline,'Jump landing timed out')
 local root=H.root().Position
 if root.Y>maxY then maxY=root.Y end
@@ -8643,7 +8647,14 @@ hum:MoveTo(landing)
 end
 else
 local dMag=d.Magnitude
-if dMag>3 then
+local speed=math.max(tonumber(hum.WalkSpeed)or 16,8)
+local step=speed*math.min(frameDt,0.15)
+if dMag<=.05 then
+hum:Move(Vector3.zero,false)
+elseif dMag<=step*1.15 then
+local mag=math.clamp((dMag*.9)/math.max(step,.05),.12,1)
+hum:Move(d*(mag/dMag),false)
+elseif dMag>3 then
 hum:MoveTo(landing+d*(math.min(3,dMag-2)/dMag))
 else
 hum:MoveTo(landing)
