@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-212-prefetch-budget", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-213-prefetch-debug-waypoint-filter", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.212"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.213"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6732,8 +6732,10 @@ if not pathCache then pathCache={};state.pathCache=pathCache end
 local prefetched=state.prefetchedPath
 if prefetched and type(from)=="Vector3" and type(to)=="Vector3" and (prefetched.from-from).Magnitude<=8 and (prefetched.to-to).Magnitude<=1.5 and prefetched.useCannon==(useCannon==true) then
 state.prefetchedPath=nil
+if state.prefetchDebug then state.prefetchDebug.Consumed=true end
 return prefetched.path
 end
+if state.prefetchDebug and prefetched then state.prefetchDebug.Miss={from=from,to=to,pfrom=prefetched.from,pto=prefetched.to,cannon=useCannon} end
 local now=os.clock()
 local flags=nil
 if type(from)=="Vector3" and type(to)=="Vector3" then
@@ -6763,6 +6765,19 @@ local s=gameApi:Cache();local h=getHumanoid();return{glider=secureCall(gameApi.I
 end)
 end
 local result=atlasGraph(from,to,useCannon)
+if type(result)=="table" and #result>=3 and type(from)=="Vector3" and type(to)=="Vector3" then
+local dir=Vector3.new(to.X-from.X,0,to.Z-from.Z)
+if dir.Magnitude>1 then
+while #result>=3 do
+local p1=result[1] and result[1].Position
+local p2=result[2] and result[2].Position
+if not p1 or not p2 then break end
+local d1=Vector3.new(p1.X-from.X,0,p1.Z-from.Z):Dot(dir)
+local d2=Vector3.new(p2.X-from.X,0,p2.Z-from.Z):Dot(dir)
+if d1<0 and d2>d1 then table.remove(result,1) else break end
+end
+end
+end
 if flags and type(result)=="table" and #result>0 then
 if #pathCache>=32 then table.remove(pathCache,1) end
 local stored={Destination=result.Destination,Navmesh=result.Navmesh}
@@ -8737,13 +8752,21 @@ state.prefetchedPath=nil
 local prefetchDone=false
 local prefetchCannon=cfg.vars.cannon==true
 state.coopYield=true
+state.prefetchDebug={At=os.clock(),Done=false}
 local prefetchWorker=task.spawn(function()
 local ok,path=pcall(findPath,exit,to,prefetchCannon)
+state.prefetchDebug.Ok=ok
+state.prefetchDebug.Err=tostring(path)
+state.prefetchDebug.Count=type(path)=="table" and #path or -1
 if ok and type(path)=="table" and #path>0 then
 state.prefetchedPath={from=exit,to=to,useCannon=prefetchCannon,path=path}
+state.prefetchDebug.Stored=true
 end
 prefetchDone=true
+state.prefetchDebug.Done=true
+state.prefetchDebug.Took=os.clock()-state.prefetchDebug.At
 state.coopYield=false
+getgenv().WallahiPrefetchDebug=state.prefetchDebug
 end)
 local h=getHumanoid()
 h:MoveTo(exit)
