@@ -9687,6 +9687,34 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local rootPart = getRootPart()
+local character = rootPart and rootPart.Parent
+local probe = RaycastParams.new()
+probe.FilterType = Enum.RaycastFilterType.Exclude
+probe.FilterDescendantsInstances = character and {character} or {}
+local lastFlat = distanceTo(target, true)
+local lastProgressAt = os.clock()
+local function climbStep()
+local hum = getHumanoid()
+local rootPos = getRootPart().Position
+local dx, dz = target.X - rootPos.X, target.Z - rootPos.Z
+local flat = math.sqrt(dx * dx + dz * dz)
+hum:MoveTo(target)
+if hum.FloorMaterial == Enum.Material.Air then return end
+if flat < lastFlat - 0.08 then
+lastFlat = flat
+lastProgressAt = os.clock()
+end
+local wallAhead = false
+if flat > 0.05 then
+local hit = workspace:Raycast(rootPos, Vector3.new(dx / flat, 0, dz / flat) * 2.2, probe)
+wallAhead = hit ~= nil and hit.Normal.Y < 0.65
+end
+if wallAhead or (os.clock() - lastProgressAt > 0.3 and math.abs(target.Y - rootPos.Y) > 1.5) then
+lastProgressAt = os.clock()
+disableJumpRequests()
+end
+end
 while true do
 local heartbeat
 if distanceTo(target, true) > 4 then
@@ -9695,8 +9723,7 @@ if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+climbStep()
 end
 continue
 end
@@ -9709,8 +9736,7 @@ if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+climbStep()
 end
 continue
 end
