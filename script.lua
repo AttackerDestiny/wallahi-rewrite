@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-188-streaming-tween-and-astar-heap", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-189-timing-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.188"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.189"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7066,13 +7066,17 @@ registry.Owner=parent and not parent.Cancelled and parent or nil
 end
 end
 local function run()
+local enterAt=H.clock()
 claim();H.begin();check()
+report.EnterSeconds=H.clock()-enterAt
 local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
 local attempts=0
 while true do
 attempts+=1
 local attemptOk,attemptErr=pcall(function()
+local findAt=H.clock()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
+report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas walking route')
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
@@ -8047,6 +8051,7 @@ return points,marks
 end
 local tweenClimbLeg
 local function tweenRoute(targets,character,allowShortcut)
+local routeClock=H.clock()
 local offset=measureRootOffset()
 for _,t in ipairs(targets)do t.Target=surfacePoint(t.Position,offset) end
 local targetIndex=1
@@ -8173,6 +8178,7 @@ for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
+report.TweenPlanSeconds=H.clock()-routeClock
 local nextJumpAt=0
 report.Phase='tween-run'
 report.TweenStallDebug=nil
@@ -8441,8 +8447,12 @@ end
 stopTween()
 end
 local function run()
+local enterAt=H.clock()
 claim();H.begin();check()
+report.EnterSeconds=H.clock()-enterAt
+local findAt=H.clock()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
+report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas tween route')
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
