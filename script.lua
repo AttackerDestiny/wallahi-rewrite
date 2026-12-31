@@ -7835,7 +7835,7 @@ end
 return leftGround
 end
 local function legHasDrop(fromPoint,toPoint,offset,character)
-if toPoint.Y>=fromPoint.Y-1.25 then return false end
+if toPoint.Y>=fromPoint.Y-3.5 then return false end
 local flat=flatDistance(fromPoint,toPoint)
 local count=math.max(1,math.ceil(flat/1.0))
 local prevY=nil
@@ -7846,7 +7846,7 @@ local z=fromPoint.Z+(toPoint.Z-fromPoint.Z)*t
 local expected=fromPoint.Y+(toPoint.Y-fromPoint.Y)*t
 local top=floorSampleAt(x,z,expected,offset,character)
 local y=top or expected
-if prevY and prevY-y>1.25 then return true end
+if prevY and prevY-y>3.5 then return true end
 prevY=y
 end
 return false
