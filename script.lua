@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.243"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.244"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7132,7 +7132,7 @@ if i<skip then continue end
 check();assert(H.character()==character,'Character changed during walking');assert(H.clock()-started<180,'Walking route timed out')
 local kind=w.Label or''
 kind=w.Label or'';H.gate(H.root().Position,w.Position,kind)
-report.Waypoint=i;report.Shortcut=kind;report.WaypointTarget=tostring(w.Position)
+report.Waypoint=i;report.Shortcut=kind;report.WaypointTarget=tostring(w.Position);report.SteerTarget=tostring(w.Position)
 if kind~=''and kind~='Jump'and kind~='Jump1'and kind~='Night'then
 finishGlide();desired=nil;H.humanoid():Move(Vector3.zero,false);assert(type(H.handlers[kind])=='function','Atlas shortcut handler unavailable: '..kind)
 report.SteerTarget=tostring(w.Position)
@@ -8651,13 +8651,11 @@ local speed=math.max(tonumber(hum.WalkSpeed)or 16,8)
 local step=speed*math.min(frameDt,0.15)
 if dMag<=.05 then
 hum:Move(Vector3.zero,false)
-elseif dMag<=step*1.15 then
-local mag=math.clamp((dMag*.9)/math.max(step,.05),.12,1)
+elseif dMag<=3 then
+local mag=math.clamp((dMag*.85)/math.max(step,.05),.10,1)
 hum:Move(d*(mag/dMag),false)
-elseif dMag>3 then
-hum:MoveTo(landing+d*(math.min(3,dMag-2)/dMag))
 else
-hum:MoveTo(landing)
+hum:MoveTo(landing+d*(math.min(2.5,dMag-2.5)/dMag))
 end
 end
 H.wait()
