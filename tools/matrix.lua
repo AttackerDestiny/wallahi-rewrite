@@ -140,6 +140,8 @@ local okAll, errAll = pcall(function()
                             local stillPos = lastPos
                             local maxStill = 0
                             local stalls = 0
+                            local maxGap = 0
+                            local gapStalls = 0
                             local maxY = lastPos and lastPos.Y or 0
                             local backMove = 0
                             local backEvents = 0
@@ -151,6 +153,14 @@ local okAll, errAll = pcall(function()
                                 lastBeat = now
                                 frames += 1
                                 if dt > 0 and dt < 5 then sumDt += dt end
+                                if dt > maxGap then maxGap = dt end
+                                if dt > 0.25 then
+                                    gapStalls += 1
+                                    if #stallDetails < 12 then
+                                        local pp = rootPos()
+                                        stallDetails[#stallDetails + 1] = string.format("G%.2f@(%.1f,%.1f,%.1f)", dt, pp and pp.X or 0, pp and pp.Y or 0, pp and pp.Z or 0)
+                                    end
+                                end
                                 local c = plr.Character
                                 local r = c and c:FindFirstChild("HumanoidRootPart")
                                 if not r then return end
@@ -244,10 +254,10 @@ local okAll, errAll = pcall(function()
                             local avgFPS = sumDt > 0 and frames / sumDt or 0
                             local endDist = p and (p - finishPos).Magnitude or -1
                             local ok = (not timedOut) and result[1] == true
-                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f %s",
+                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d maxGap=%.3f gapStalls=%d backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f %s",
                                 caseIndex, tag, routeName, dir, mode, fps, tostring(ok),
                                 tostring(timedOut and "TIMEOUT" or result[2]), elapsed, maxStill, stalls,
-                                backMove, backEvents, avgFPS, method, tostring(expectedOk), endDist,
+                                maxGap, gapStalls, backMove, backEvents, avgFPS, method, tostring(expectedOk), endDist,
                                 p and p.Y or -1, maxY, prepTime, table.concat(stallDetails, " ")))
                         end
                         doneCases += 1
