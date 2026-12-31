@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-190-path-cache-list", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-191-shortcut-straight-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.190"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.191"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8142,6 +8142,19 @@ local shortcutUsed=false
 if allowShortcut and #remaining>1 and #routeTargets==#remaining then
 local root=H.root().Position
 local final=remaining[#remaining]
+local line=Vector3.new(final.Target.X-root.X,0,final.Target.Z-root.Z)
+local lineLen=line.Magnitude
+local straight=true
+if lineLen<1 then straight=false else
+for i=1,#remaining do
+local p=remaining[i].Target
+local rel=Vector3.new(p.X-root.X,0,p.Z-root.Z)
+local along=(rel.X*line.X+rel.Z*line.Z)/(lineLen*lineLen)
+local perp=Vector3.new(rel.X-line.X*along,0,rel.Z-line.Z*along).Magnitude
+if perp>6 or along<-.1 or along>1.1 or math.abs(p.Y-final.Target.Y)>4 then straight=false;break end
+end
+end
+if straight then
 local viaLength=flatDistance(root,remaining[1].Target)
 for i=2,#remaining do viaLength+=flatDistance(remaining[i-1].Target,remaining[i].Target) end
 local direct=buildSurfacePoints(root,final.Target,offset,character)
@@ -8149,6 +8162,7 @@ if polylineClear(direct,offset,character)and corridorGateClear(direct)then
 if corridorLength(direct)<=viaLength+.5 then
 routeTargets={final}
 shortcutUsed=true
+end
 end
 end
 end
