@@ -1293,7 +1293,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-182-hive-stairs-avoidance", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-183-hive-node-filter-safe-approach", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1780,7 +1780,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.182"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.183"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6581,7 +6581,7 @@ end
 local currentPosition = nodePositions[currentNode]
 for k, link in pairs(nodeLinks[currentNode]) do
 local neighborPosition = nodePositions[k]
-if nodePositions[k] and not closedSet[k] and link.label~="Reset"
+if nodePositions[k] and not closedSet[k] and not nodeOnStructure(nodePositions[k]) and link.label~="Reset"
 and not(link.label=="DiamondGlider"and capability.glider~=true)
 and not(gliderExits[link.label]and capability.glider~=true)
 and not (coconutLocked and link.label=="CoconutJump")
@@ -8643,6 +8643,7 @@ return {Tracked=trackedList,Inventory=inv,Enabled=cfg.planters.enabled,Method=cf
 end
 getgenv().WallahiGoTo=function(target,label) return goTo(target,label) end
 getgenv().WallahiFindPath=function(from,to,useCannon) return findPath(from,to,useCannon) end
+getgenv().WallahiHiveApproach=function() return wallahiHiveActionPos() end
 getgenv().WallahiInventorySnapshot=function()
 local ok,res=pcall(function() return inventory:Fetch(true,true) end)
 if not ok then return {Error=tostring(res)} end
