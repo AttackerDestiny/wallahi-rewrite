@@ -203,7 +203,8 @@ local okAll, errAll = pcall(function()
                                         if target then
                                             local toT = Vector3.new(target.X - p.X, 0, target.Z - p.Z)
                                             local dh = Vector3.new(delta.X, 0, delta.Z)
-                                            if toT.Magnitude > 0.5 and dh.Magnitude > 0.02 then
+                                            local movedLen = moved
+                                            if toT.Magnitude > 0.5 and dh.Magnitude > 0.1 and dh.Magnitude >= movedLen * 0.35 then
                                                 local dot = dh:Dot(toT) / (dh.Magnitude * toT.Magnitude)
                                                 if dot < -0.35 then
                                                     backMove += dh.Magnitude
