@@ -8978,7 +8978,7 @@ if not handledNormal then
 local stepFrom=path[i-1]and path[i-1].Position or H.root().Position
 local stepRise=w.Position.Y-H.root().Position.Y
 local stepFlat=flatDistance(H.root().Position,w.Position)
-if stepRise>8 and stepFlat<6 then
+if stepRise>2 and stepFlat<6 then
 refreshStatus(report,'JUMP',true)
 tweenJump(w.Position,character,stepFrom)
 report.Jumps=(report.Jumps or 0)+1
