@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-216-global-prefetch-state", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-217-typeof-vector3-cache", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.216"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.217"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6745,7 +6745,7 @@ local function findPath(from,to,useCannon)
 local pathCache=state.pathCache
 if not pathCache then pathCache={};state.pathCache=pathCache end
 local prefetched=state.prefetchedPath or getgenv().WallahiPrefetchedPath
-if prefetched and type(from)=="Vector3" and type(to)=="Vector3" then
+if prefetched and typeof(from)=="Vector3" and typeof(to)=="Vector3" then
 local pFromDist=(prefetched.from-from).Magnitude
 local pToDist=(prefetched.to-to).Magnitude
 local pCannonOk=prefetched.useCannon==(useCannon==true)
@@ -6759,7 +6759,7 @@ if getgenv().WallahiPrefetchDebug then getgenv().WallahiPrefetchDebug.Miss={from
 end
 local now=os.clock()
 local flags=nil
-if type(from)=="Vector3" and type(to)=="Vector3" then
+if typeof(from)=="Vector3" and typeof(to)=="Vector3" then
 local closed=atlasClosedWalkingGates()or{}
 local gateSig=""
 for _,g in ipairs(closed)do gateSig=gateSig..tostring(g.Name).."," end
@@ -6786,7 +6786,7 @@ local s=gameApi:Cache();local h=getHumanoid();return{glider=secureCall(gameApi.I
 end)
 end
 local result=atlasGraph(from,to,useCannon)
-if type(result)=="table" and #result>=3 and type(from)=="Vector3" and type(to)=="Vector3" then
+if type(result)=="table" and #result>=3 and typeof(from)=="Vector3" and typeof(to)=="Vector3" then
 local dir=Vector3.new(to.X-from.X,0,to.Z-from.Z)
 if dir.Magnitude>1 then
 while #result>=3 do
