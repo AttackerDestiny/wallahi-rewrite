@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.232"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.233"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8363,7 +8363,7 @@ marks[builtTargets]=#surface
 buildCurrent=t.Target
 end
 end
-extendSurface(lookaheadSteps+2,1)
+extendSurface(lookaheadSteps+2,2)
 if #surface==0 then error('No owned game platform beneath tween route',0) end
 local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
