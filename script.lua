@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.280"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6662,8 +6662,8 @@ and (math.abs(neighborPosition.Y-currentPosition.Y)>5
 or (neighborPosition-currentPosition).Magnitude>18))))
 and not workspace:Raycast(currentPosition+Vector3.new(0,3,0),neighborPosition-currentPosition,gateParams)
 and (link.label~="Night"or nightEdge(currentPosition,neighborPosition))
-and (not((link.label=="Jump"or link.label=="Jump1")and neighborPosition.Y-currentPosition.Y>5)or nightEdge(currentPosition,neighborPosition)
-or (link.label=="Jump1"and currentPosition.X<=-290 and currentPosition.Z>=330 and neighborPosition.X<=-290 and neighborPosition.Z>=330 and neighborPosition.Y>currentPosition.Y))
+and (not((link.label=="Jump"or link.label=="Jump1")and neighborPosition.Y-currentPosition.Y>5)or (neighborPosition.Y-currentPosition.Y<=20 and (nightEdge(currentPosition,neighborPosition)
+or (link.label=="Jump1"and currentPosition.X<=-290 and currentPosition.Z>=330 and neighborPosition.X<=-290 and neighborPosition.Z>=330 and neighborPosition.Y>currentPosition.Y))))
 and groundEdge(currentNode,k,link.label) then
 local baseCost = currentG
 local newCost
