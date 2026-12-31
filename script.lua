@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.255"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.256"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7133,7 +7133,7 @@ check();assert(H.character()==character,'Character changed during walking');asse
 local kind=w.Label or''
 kind=w.Label or'';H.gate(H.root().Position,w.Position,kind)
 report.Waypoint=i;report.Shortcut=kind;report.WaypointTarget=tostring(w.Position);report.SteerTarget=tostring(w.Position)
-if kind~=''and kind~='Jump'and kind~='Jump1'and kind~='Night'then
+if kind~=''and kind~='Jump'and kind~='Jump1'and kind~='Night'and kind~='Drop'then
 finishGlide();desired=nil;H.humanoid():Move(Vector3.zero,false);assert(type(H.handlers[kind])=='function','Atlas shortcut handler unavailable: '..kind)
 report.SteerTarget=tostring(w.Position)
 H.call(H.handlers[kind],w.Position);check()
@@ -7155,7 +7155,7 @@ h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
 local bestDist=(H.root().Position-w.Position).Magnitude;local lastProgressAt=last
-local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'
+local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'or kind=='Drop'
 if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY end
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
@@ -7207,7 +7207,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif rise>-.5 and flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06) then
+elseif flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06) then
 needJump=true
 end
 if needJump then
@@ -7483,7 +7483,7 @@ end
 return true
 end
 local function planCorridor(fromPoint,toPoint,offset,character,skipDirect,preDirect,preStride)
-local cacheable=true
+local cacheable=not skipDirect
 local cacheKey=nil
 local function cacheStore(points,stride)
 if not cacheable then return end
@@ -7967,13 +7967,13 @@ local targetDir=landing-start
 targetDir=Vector3.new(targetDir.X,0,targetDir.Z)
 if targetDir.Magnitude<.05 then return nil end
 targetDir=targetDir*(1/targetDir.Magnitude)
-local angles={0,20,-20,40,-40,60,-60,80,-80,100,-100,120,-120,140,-140,160,-160,180}
+local angles={0,30,-30,60,-60,90,-90,120,-120,150,-150,180}
 for _,deg in ipairs(angles)do
-if os.clock()-searchStarted>.025 then return nil end
+if os.clock()-searchStarted>.012 then return nil end
 local rad=math.rad(deg)
 local cs,sn=math.cos(rad),math.sin(rad)
 local dir=Vector3.new(targetDir.X*cs-targetDir.Z*sn,0,targetDir.X*sn+targetDir.Z*cs)
-for dist=.5,4.5,.5 do
+for dist=.5,3.5,.5 do
 local x=start.X+dir.X*dist
 local z=start.Z+dir.Z*dist
 local ok,rootY=dropColumnClear(x,z,start.Y,landing,offset,character)
@@ -8363,7 +8363,7 @@ local preSafe=true
 for _,d in ipairs({1.2,2.4,3.6})do
 if d>preMove.Magnitude then break end
 local fy=floorSampleAt(preRoot.X+preDir.X*d,preRoot.Z+preDir.Z*d,preRoot.Y,offset,character)
-if not fy or preRoot.Y-fy>2.5 then preSafe=false;break end
+if not fy or preRoot.Y-fy>6.0 then preSafe=false;break end
 end
 if preSafe then
 local preHum=H.humanoid()
