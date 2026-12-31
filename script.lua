@@ -7184,7 +7184,7 @@ local aim=earlyTarget and earlyNext and earlyTarget or w.Position
 local direction=aim-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
 local dMag=direction.Magnitude
-if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and aim.Y<=rootWalk.Y+4.5 then
+if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=5.0 and aim.Y<=rootWalk.Y+4.5 then
 local step=math.max(h.WalkSpeed or 16,8)*math.min(report.FrameInterval or .033,.15)
 local mag=math.clamp((dMag*.85)/math.max(step,.05),.22,1)
 h:Move(direction*(mag/dMag),false)
