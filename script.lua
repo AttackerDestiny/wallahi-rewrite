@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.259"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.260"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8692,23 +8692,14 @@ end
 else
 local dMag=d.Magnitude
 local speed=math.max(tonumber(hum.WalkSpeed)or 16,8)
+local step=speed*math.min(frameDt,0.15)
 if dMag<=.05 then
 hum:Move(Vector3.zero,false)
-else
-local vy=0
-local okVel,vel=pcall(function()return H.root().AssemblyLinearVelocity end)
-if okVel and vel then vy=vel.Y or 0 end
-local g=math.max(tonumber(workspace.Gravity)or 196,1)
-local disc=vy*vy+2*g*(root.Y-landing.Y)
-local tLand=.05
-if disc>=0 then
-local t=(vy+math.sqrt(disc))/g
-if t>0 then tLand=math.max(t,.04) end
-end
-local desired=math.clamp(dMag/tLand,0,speed)
-local mag=math.clamp(desired/speed,0,1)
-if mag<.05 and dMag>.25 then mag=.05 end
+elseif dMag<=3 then
+local mag=math.clamp((dMag*.85)/math.max(step,.05),.10,1)
 hum:Move(d*(mag/dMag),false)
+else
+hum:MoveTo(landing+d*(math.min(2.5,dMag-2.5)/dMag))
 end
 end
 H.wait()
