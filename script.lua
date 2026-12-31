@@ -1,4 +1,4 @@
--- Wallahi cooperative startup scheduler
+﻿-- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
 do
@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-196-yielding-tween-leg-builds", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-197-revert-yielding-tween", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.196"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.197"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -3430,7 +3430,7 @@ ImageButton2.Parent = ScrollingFrame4
 local text2 = nil
 local textColor3 = nil
 for _, child in ipairs(cell:GetChildren()) do
-if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "â˜¢ï¸") then
+if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "├ó╦£┬ó├»┬╕┬Å") then
 local textLabel = child.SurfaceGui.TextLabel
 text2 = textLabel.Text
 textColor3 = textLabel.TextColor3
@@ -3455,7 +3455,7 @@ local TextLabel4 = Instance.new("TextLabel")
 TextLabel4.Name = "Gifted"
 TextLabel4.BackgroundTransparency = 1
 TextLabel4.Font = Enum.Font.GothamBold
-TextLabel4.Text = "â˜…"
+TextLabel4.Text = "├ó╦£ΓÇª"
 TextLabel4.TextColor3 = Color3.fromRGB(255, 229, 0)
 TextLabel4.TextSize = 15
 TextLabel4.TextStrokeTransparency = 0
@@ -5564,7 +5564,7 @@ if not (not enable or connections:Get("alert")) then
 connections:Add("alert", localPlayer.PlayerGui.ScreenGui.Alerts.ChildAdded:Connect(function(child)
 RunService.Heartbeat:Wait()
 local text = child.Text
-if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "ðŸ–¨ï¸")) then
+if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "├░┼╕ΓÇô┬¿├»┬╕┬Å")) then
 if not cfg.beesmas.gummybeacon or not string.find(text, "Sights set on") then
 local now, now2, text2, ticketAmount, stats, secondDiceField, time, firstDiceField
 if not cfg.autoquest.dupedtokens or not string.find(text, "Science Bear") then
@@ -7345,17 +7345,12 @@ local function floorRootAt(x,z,expectedY,offset,character)
 local top=floorSampleAt(x,z,expectedY,offset,character)
 return top
 end
-local active
-local function planningYield()
-if active and type(task)=="table" and type(task.wait)=="function" then task.wait() end
-end
 local function buildSurfacePoints(fromPoint,toPoint,offset,character)
 local points={}
 local flat=flatDistance(fromPoint,toPoint)
 local count=math.max(1,math.ceil(flat/TWEEN_SAMPLE_STEP))
 local stride=flat/count
 for i=1,count do
-if active and i%6==0 then planningYield() end
 local factor=i/count
 local x=fromPoint.X+(toPoint.X-fromPoint.X)*factor
 local z=fromPoint.Z+(toPoint.Z-fromPoint.Z)*factor
@@ -7382,7 +7377,6 @@ local last=#points
 if last==0 then return false end
 local previous=nil
 for i=1,last do
-if active and i%8==0 then planningYield() end
 local p=points[i]
 if previous then
 local dy=math.abs(p.Y-previous.Y)
@@ -7440,13 +7434,11 @@ local t=((x-fromPoint.X)*dx0+(z-fromPoint.Z)*dz0)/denom
 t=math.clamp(t,0,1)
 return fromPoint.Y+(toPoint.Y-fromPoint.Y)*t
 end
-local cellBuilds=0
 local function cellAt(ix,iz)
 if ix<0 or iz<0 or ix>nx or iz>nz then return nil end
 local key=packKey(ix,iz)
 local hit=cells[key]
 if hit~=nil then return hit or nil end
-if active then cellBuilds+=1;if cellBuilds%5==0 then planningYield() end end
 local x=minX+ix*cell
 local z=minZ+iz*cell
 local ry=floorRootAt(x,z,expectedAt(x,z),offset,character)
@@ -7523,10 +7515,7 @@ local found=false
 local expansions=0
 local planStarted=os.clock()
 while openCount>0 do
-if os.clock()-planStarted>.008 then
-if active then planningYield();planStarted=os.clock()
-elseif os.clock()-planStarted>.04 then break end
-end
+if os.clock()-planStarted>.04 then break end
 local node=heapPop()
 if node and not closed[node.key]then
 closed[node.key]=true
@@ -7651,7 +7640,7 @@ local parent=owner.Parent
 registry.Owner=parent and not parent.Cancelled and parent or nil
 end
 end
-active=nil
+local active
 local function restoreHumanoid()
 local ok,hum=pcall(H.humanoid)
 if ok and hum and hum.Parent and hum.Health>0 then
@@ -8244,7 +8233,7 @@ local frameDt=math.max(.01,math.min(.5,frameNow-lastFrameClock))
 lastFrameClock=frameNow
 local lookFactor=math.max(TWEEN_LOOKAHEAD_FACTOR,frameDt*1.6)
 local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/math.max(stride,.01)))
-extendSurface(cursor+currentLookahead+80,1)
+extendSurface(cursor+currentLookahead+40,1)
 local nearest=cursor
 local best=math.huge
 local limit=math.min(#surface,cursor+currentLookahead+2)
@@ -30959,8 +30948,8 @@ for _, child in ipairs(beeSelectScreen.ButtonFrame:GetChildren()) do
 if not (not string.find(child.Name, "Button") or not child.Visible) then
 local text = child.Text1.Text
 local beeLevel = tonumber(string.match(text, "%d+")) or 1
-local isGifted = string.find(text, "â˜…", 1, true) ~= nil
-local beeName = string.gsub(string.gsub(string.gsub(text, "â˜… ", ""), " %(Lvl %d+%)", ""), " Bee", "")
+local isGifted = string.find(text, "├ó╦£ΓÇª", 1, true) ~= nil
+local beeName = string.gsub(string.gsub(string.gsub(text, "├ó╦£ΓÇª ", ""), " %(Lvl %d+%)", ""), " Bee", "")
 local v138 = rbc[string.lower(cfg.rbc.preset) .. "bees"][beeName]
 local hasBeequip = string.find(child.Text2.Text, "Beequip: None") == nil
 local hasMutation = string.find(child.Text2.Text, "Mutation: None") == nil
@@ -34762,7 +34751,7 @@ local originalUpdateAppearance = nil
 originalUpdateAppearance = hookfunction(updateAppearance, newcclosure(function(row)
 originalUpdateAppearance(row)
 if not (not row.Gui or not row.Gui.Parent or not row.File) then
-row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [â­" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
+row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [├ó┬¡┬É" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
 end
 end))
 tokenFilter.list[updateAppearance] = true
