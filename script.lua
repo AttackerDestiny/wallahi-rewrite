@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-195-weighted-astar-and-leg-pacing", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-196-yielding-tween-leg-builds", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.195"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.196"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7345,12 +7345,17 @@ local function floorRootAt(x,z,expectedY,offset,character)
 local top=floorSampleAt(x,z,expectedY,offset,character)
 return top
 end
+local active
+local function planningYield()
+if active and type(task)=="table" and type(task.wait)=="function" then task.wait() end
+end
 local function buildSurfacePoints(fromPoint,toPoint,offset,character)
 local points={}
 local flat=flatDistance(fromPoint,toPoint)
 local count=math.max(1,math.ceil(flat/TWEEN_SAMPLE_STEP))
 local stride=flat/count
 for i=1,count do
+if active and i%6==0 then planningYield() end
 local factor=i/count
 local x=fromPoint.X+(toPoint.X-fromPoint.X)*factor
 local z=fromPoint.Z+(toPoint.Z-fromPoint.Z)*factor
@@ -7377,6 +7382,7 @@ local last=#points
 if last==0 then return false end
 local previous=nil
 for i=1,last do
+if active and i%8==0 then planningYield() end
 local p=points[i]
 if previous then
 local dy=math.abs(p.Y-previous.Y)
@@ -7434,11 +7440,13 @@ local t=((x-fromPoint.X)*dx0+(z-fromPoint.Z)*dz0)/denom
 t=math.clamp(t,0,1)
 return fromPoint.Y+(toPoint.Y-fromPoint.Y)*t
 end
+local cellBuilds=0
 local function cellAt(ix,iz)
 if ix<0 or iz<0 or ix>nx or iz>nz then return nil end
 local key=packKey(ix,iz)
 local hit=cells[key]
 if hit~=nil then return hit or nil end
+if active then cellBuilds+=1;if cellBuilds%5==0 then planningYield() end end
 local x=minX+ix*cell
 local z=minZ+iz*cell
 local ry=floorRootAt(x,z,expectedAt(x,z),offset,character)
@@ -7515,7 +7523,10 @@ local found=false
 local expansions=0
 local planStarted=os.clock()
 while openCount>0 do
-if os.clock()-planStarted>.04 then break end
+if os.clock()-planStarted>.008 then
+if active then planningYield();planStarted=os.clock()
+elseif os.clock()-planStarted>.04 then break end
+end
 local node=heapPop()
 if node and not closed[node.key]then
 closed[node.key]=true
@@ -7640,7 +7651,7 @@ local parent=owner.Parent
 registry.Owner=parent and not parent.Cancelled and parent or nil
 end
 end
-local active
+active=nil
 local function restoreHumanoid()
 local ok,hum=pcall(H.humanoid)
 if ok and hum and hum.Parent and hum.Health>0 then
@@ -8233,7 +8244,7 @@ local frameDt=math.max(.01,math.min(.5,frameNow-lastFrameClock))
 lastFrameClock=frameNow
 local lookFactor=math.max(TWEEN_LOOKAHEAD_FACTOR,frameDt*1.6)
 local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/math.max(stride,.01)))
-extendSurface(cursor+currentLookahead+40,1)
+extendSurface(cursor+currentLookahead+80,1)
 local nearest=cursor
 local best=math.huge
 local limit=math.min(#surface,cursor+currentLookahead+2)
