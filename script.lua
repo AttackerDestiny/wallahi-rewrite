@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-189-timing-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-190-path-cache-list", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.189"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.190"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6724,10 +6724,9 @@ end)()
 local atlasGraph
 local function findPath(from,to,useCannon)
 local pathCache=state.pathCache
-local pathCacheOrder=state.pathCacheOrder
-if not pathCache then pathCache={};state.pathCache=pathCache;pathCacheOrder={};state.pathCacheOrder=pathCacheOrder end
-local cacheKey=nil
+if not pathCache then pathCache={};state.pathCache=pathCache end
 local now=os.clock()
+local flags=nil
 if type(from)=="Vector3" and type(to)=="Vector3" then
 local closed=atlasClosedWalkingGates()or{}
 local gateSig=""
@@ -6735,14 +6734,15 @@ for _,g in ipairs(closed)do gateSig=gateSig..tostring(g.Name).."," end
 local hn=0
 local hcs=workspace:FindFirstChild("Honeycombs")
 if hcs then for _,h in ipairs(hcs:GetChildren())do if h:FindFirstChild("Owner")and h.Owner.Value then hn+=1 end end end
-cacheKey=tostring(cfg.vars.jumpshortcuts)..":"..tostring(cfg.vars.cannon)..":"..tostring(hn)..":"..gateSig..":"
-..math.floor(from.X/2)..":"..math.floor(from.Y/2)..":"..math.floor(from.Z/2)..">"
-..math.floor(to.X/2)..":"..math.floor(to.Y/2)..":"..math.floor(to.Z/2)
-local cached=pathCache[cacheKey]
-if cached and now-cached.at<90 and (cached.from-from).Magnitude<=2 and (cached.to-to).Magnitude<=1 then
+flags=tostring(cfg.vars.jumpshortcuts)..":"..tostring(cfg.vars.cannon)..":"..tostring(hn)..":"..gateSig
+for idx=#pathCache,1,-1 do
+local cached=pathCache[idx]
+if now-cached.at>=90 then table.remove(pathCache,idx)
+elseif cached.flags==flags and (cached.from-from).Magnitude<=3 and (cached.to-to).Magnitude<=1.5 then
 local copy={Destination=cached.path.Destination,Navmesh=cached.path.Navmesh}
 for i=1,#cached.path do copy[i]=cached.path[i] end
 return copy
+end
 end
 end
 if not atlasGraph then
@@ -6754,12 +6754,11 @@ local s=gameApi:Cache();local h=getHumanoid();return{glider=secureCall(gameApi.I
 end)
 end
 local result=atlasGraph(from,to,useCannon)
-if cacheKey and type(result)=="table" and #result>0 then
-if #pathCacheOrder>=32 then local oldKey=table.remove(pathCacheOrder,1);pathCache[oldKey]=nil end
+if flags and type(result)=="table" and #result>0 then
+if #pathCache>=32 then table.remove(pathCache,1) end
 local stored={Destination=result.Destination,Navmesh=result.Navmesh}
 for i=1,#result do stored[i]=result[i] end
-pathCache[cacheKey]={from=from,to=to,path=stored,at=now}
-pathCacheOrder[#pathCacheOrder+1]=cacheKey
+pathCache[#pathCache+1]={flags=flags,from=from,to=to,path=stored,at=now}
 end
 return result
 end
