@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.275"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.276"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7162,6 +7162,7 @@ if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w
 if w.Steps then return (H.root().Position-w.Position).Magnitude<=2 end
 if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
 if flat(w.Position)>5 then return false end
+if flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=4 then return true end
 local nextPoint=path[math.max(i+1,skip)]
 if nextPoint and H.clear and flat(w.Position)>1.25 and not H.clear(H.root().Position,nextPoint.Position)then return false end
 return true
