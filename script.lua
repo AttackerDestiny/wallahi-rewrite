@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.241"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.242"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8623,7 +8623,7 @@ if root.Y>maxY then maxY=root.Y end
 local grounded=hum.FloorMaterial~=Enum.Material.Air
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
 local settled=grounded and state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed
-if settled and flatDistance(root,landing)<=5.0 and math.abs(root.Y-landing.Y)<=3.5 then break end
+if settled and flatDistance(root,landing)<=2.2 and math.abs(root.Y-landing.Y)<=2.0 then break end
 report.SteerTarget=tostring(landing)
 local d=landing-root
 d=Vector3.new(d.X,0,d.Z)
@@ -8641,10 +8641,13 @@ end
 else
 hum:MoveTo(landing)
 end
-elseif d.Magnitude>.75 then
-hum:MoveTo(landing+d*(4/d.Magnitude))
+else
+local dMag=d.Magnitude
+if dMag>3 then
+hum:MoveTo(landing+d*(math.min(3,dMag-2)/dMag))
 else
 hum:MoveTo(landing)
+end
 end
 H.wait()
 end
