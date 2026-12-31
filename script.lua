@@ -7303,7 +7303,7 @@ if not speed or speed~=speed or speed<=0 then return 1 end
 return speed
 end
 local function liveSpeed()
-if activeGliderSpeedMode then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
+if activeGliderSpeedMode then return math.clamp(math.min(TWEEN_GLIDER_SPEED,rawMovespeed()*1.75),TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
 return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
@@ -8028,18 +8028,28 @@ local lastDropAt=H.clock()
 local dropNudges=0
 local dropSign=1
 local dropGroundSince=nil
+local dropHops=0
+local nextDropHopAt=0
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
 assert(H.clock()<fallDeadline,'Tween Path drop did not land')
 if hum.FloorMaterial~=Enum.Material.Air then
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
-if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) break end
-if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then break end
-dropGroundSince=dropGroundSince or H.clock()
-if H.clock()-dropGroundSince>=.25 then
-pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-break
+if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) state=Enum.HumanoidStateType.Running end
+if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
+local pos=H.root().Position
+if flatDistance(pos,landing)<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
+if dropHops>=3 then return false end
+if H.clock()>=nextDropHopAt then
+dropHops+=1
+nextDropHopAt=H.clock()+.35
+local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
+hum:MoveTo(landing)
+hum.Jump=true
+report.DropHops=(report.DropHops or 0)+1
+end
 end
 else
 steerDropAir()
