@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.252"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.253"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7482,8 +7482,8 @@ previous=p
 end
 return true
 end
-local function planCorridor(fromPoint,toPoint,offset,character,skipDirect)
-local cacheable=not skipDirect
+local function planCorridor(fromPoint,toPoint,offset,character,skipDirect,preDirect,preStride)
+local cacheable=true
 local cacheKey=nil
 local function cacheStore(points,stride)
 if not cacheable then return end
@@ -7500,7 +7500,8 @@ and flatDistance(entry.to,toPoint)<=.75 and math.abs(entry.to.Y-toPoint.Y)<=1 th
 return entry.points,entry.stride
 end
 end
-local direct,stride=buildSurfacePoints(fromPoint,toPoint,offset,character)
+local direct,stride=preDirect,preStride
+if not direct then direct,stride=buildSurfacePoints(fromPoint,toPoint,offset,character) end
 if not skipDirect and polylineClear(direct,offset,character)then cacheStore(direct,stride);return direct,stride end
 local dx0=toPoint.X-fromPoint.X
 local dz0=toPoint.Z-fromPoint.Z
@@ -8249,12 +8250,11 @@ local ladderLeg=buildLadderSurface(current,t.Target,offset,character)
 if ladderLeg then
 leg=ladderLeg
 else
-local direct=buildSurfacePoints(current,t.Target,offset,character)
-if polylineClear(direct,offset,character)then
+local direct,stride=buildSurfacePoints(current,t.Target,offset,character)
+if not forceGrid and polylineClear(direct,offset,character)then
 leg=direct
 else
-if not forceGrid then leg=planCorridor(current,t.Target,offset,character,false) end
-if not leg then leg=planCorridor(current,t.Target,offset,character,true) end
+leg=planCorridor(current,t.Target,offset,character,true,direct,stride)
 if not leg then leg=direct end
 end
 end
