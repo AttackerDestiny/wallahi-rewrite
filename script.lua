@@ -7868,6 +7868,7 @@ local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
+hum.Jump=true
 if hum.FloorMaterial==Enum.Material.Air then return true,startY end
 H.wait()
 end
@@ -7883,6 +7884,7 @@ local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
+hum.Jump=true
 if hum.FloorMaterial==Enum.Material.Air then return true,startY end
 H.wait()
 end
@@ -8650,6 +8652,10 @@ local deadline=H.clock()+18
 local maxY=H.root().Position.Y
 local nextJumpAt=0
 local lastTick=H.clock()
+local prevRoot=H.root().Position
+local groundStuckFrames=0
+local retryCount=0
+local retryPending=false
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path jump')
@@ -8672,21 +8678,22 @@ end
 break
 end
 local settled=grounded and state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed
+local stepFlat=flatDistance(root,prevRoot)
+prevRoot=root
+if grounded and stepFlat>=.04 then groundStuckFrames=0 elseif grounded then groundStuckFrames+=1 else groundStuckFrames=0 end
+if retryPending and not grounded then retryCount+=1;retryPending=false end
 report.SteerTarget=tostring(landing)
 local d=landing-root
 d=Vector3.new(d.X,0,d.Z)
 if grounded then
-if settled and H.clock()>=nextJumpAt and (root.Y<landing.Y-1.5 or flatDistance(root,landing)>5.0) then
-nextJumpAt=H.clock()+.3
+if settled and retryCount<3 and groundStuckFrames>=1 and root.Y<landing.Y-1.5 and flatDistance(root,landing)>2.2 then
 if d.Magnitude>.1 then hum:Move(d*(1/d.Magnitude),false)end
 hum:MoveTo(landing)
-local retried=nativeJumpTakeoff(character,hum,.75)
-if retried then
-report.JumpIssued=(report.JumpIssued or 0)+1
+hum.Jump=true
+retryPending=true
 report.JumpRetries=(report.JumpRetries or 0)+1
-report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
-end
 else
+retryPending=false
 hum:MoveTo(landing)
 end
 else
