@@ -9694,13 +9694,20 @@ probe.FilterType = Enum.RaycastFilterType.Exclude
 probe.FilterDescendantsInstances = character and {character} or {}
 local lastFlat = distanceTo(target, true)
 local lastProgressAt = os.clock()
+local function grounded()
+local hum = getHumanoid()
+if hum.FloorMaterial == Enum.Material.Air then return false end
+local okState, currentState = pcall(function() return hum:GetState() end)
+if okState and (currentState == Enum.HumanoidStateType.Freefall or currentState == Enum.HumanoidStateType.Jumping) then return false end
+return true
+end
 local function climbStep()
 local hum = getHumanoid()
 local rootPos = getRootPart().Position
 local dx, dz = target.X - rootPos.X, target.Z - rootPos.Z
 local flat = math.sqrt(dx * dx + dz * dz)
 hum:MoveTo(target)
-if hum.FloorMaterial == Enum.Material.Air then return end
+if not grounded() then return end
 if flat < lastFlat - 0.08 then
 lastFlat = flat
 lastProgressAt = os.clock()
@@ -9717,7 +9724,7 @@ end
 end
 while true do
 local heartbeat
-if distanceTo(target, true) > 4 then
+if distanceTo(target, true) > 4 or not grounded() then
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
@@ -9730,7 +9737,7 @@ end
 break
 end
 local y = target.Y
-if math.abs(getRootPart().Position.Y - y) > 2 then
+if math.abs(getRootPart().Position.Y - y) > 2 or not grounded() then
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
