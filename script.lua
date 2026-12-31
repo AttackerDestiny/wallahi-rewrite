@@ -7230,7 +7230,7 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) and now-commanded>=2 then h:MoveTo(w.Position);commanded=now end
+if not directed and not (grounded and h.Jump==true) then h:MoveTo(w.Position);commanded=now end
 end
 finishGlide();desired=nil
 end
