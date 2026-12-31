@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.268"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.269"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7857,37 +7857,48 @@ end
 return false
 end
 local function nativeJumpTakeoff(character,hum,timeout)
+local rep=type(_G.AtlasWalkReport)=="table"and _G.AtlasWalkReport or nil
+if rep then rep.NJStart=(rep.NJStart or 0)+1;rep.NJPhase="enter" end
 local deadline=H.clock()+(timeout or 2)
 local function tryJumpNow()
 if hum.FloorMaterial==Enum.Material.Air then return false end
 local okState,state=pcall(function()return hum:GetState()end)
-if okState and(state==Enum.HumanoidStateType.Physics or state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.GettingUp or state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall)then return false end
+if okState and(state==Enum.HumanoidStateType.Physics or state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.GettingUp or state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall)then
+if rep then rep.NJTryReject=(rep.NJTryReject or 0)+1;rep.NJTryRejectState=tostring(state).."/"..tostring(hum.FloorMaterial) end
+return false
+end
 local startY=H.root().Position.Y
+if rep then rep.NJTryJump=(rep.NJTryJump or 0)+1;rep.NJTryState=tostring(state).."/"..tostring(hum.FloorMaterial) end
 hum.Jump=true
 local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
-if hum.FloorMaterial==Enum.Material.Air then return true,startY end
+if hum.FloorMaterial==Enum.Material.Air then if rep then rep.NJTryAir=(rep.NJTryAir or 0)+1 end;return true,startY end
 H.wait()
 end
+if rep then rep.NJTryTimeout=(rep.NJTryTimeout or 0)+1 end
 return false
 end
 local jumpedNow,startNow=tryJumpNow()
+if rep then rep.NJTryNow=tostring(jumpedNow) end
 if jumpedNow then return true,startNow end
 while H.clock()<deadline do
 if waitGroundedRecovery(character,hum,math.min(.75,math.max(.05,deadline-H.clock())))then
 local startY=H.root().Position.Y
+if rep then rep.NJLoopSetJump=(rep.NJLoopSetJump or 0)+1;rep.NJLoopState=tostring(hum.FloorMaterial).."/"..tostring(rep.NJLoopSetJump) end
 hum.Jump=true
 local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
-if hum.FloorMaterial==Enum.Material.Air then return true,startY end
+if hum.FloorMaterial==Enum.Material.Air then if rep then rep.NJLoopAir=(rep.NJLoopAir or 0)+1 end;return true,startY end
 H.wait()
 end
+if rep then rep.NJLoopTimeout=(rep.NJLoopTimeout or 0)+1 end
 end
 end
+if rep then rep.NJFinalFalse=(rep.NJFinalFalse or 0)+1 end
 return false
 end
 local function hopTween(point,radius,character)
@@ -8626,21 +8637,26 @@ local function tweenToPoint(point,radius,character)
 tweenRoute({{Position=point,Radius=radius,Index=report.Waypoint or 0,Label=report.Shortcut or''}},character,false)
 end
 local function tweenJump(point,character,jumpPoint)
+local rep=type(_G.AtlasWalkReport)=="table"and _G.AtlasWalkReport or nil
+if rep then rep.TJStart=(rep.TJStart or 0)+1;rep.TJStartPoint=tostring(point);rep.TJStartTime=os.clock() end
 stopTween()
 local hum=H.humanoid()
 assert(waitGroundedRecovery(character,hum,4),'Jump start landing not confirmed')
 local offset=measureRootOffset()
 local landing=surfacePoint(point,offset)
 report.SteerTarget=tostring(landing)
+if rep then rep.TJLanding=tostring(landing);rep.TJOffset=tostring(offset) end
 local startRoot=H.root().Position
 local horizontal=flatDistance(startRoot,landing)
 local needJump=horizontal>4 or landing.Y>startRoot.Y+2
+if rep then rep.TJNeedJump=tostring(needJump)..":"..tostring(horizontal)..":"..tostring(landing.Y-startRoot.Y) end
 if needJump then
 H.gate(H.root().Position,point,'Jump')
 local toJump=Vector3.new(landing.X-H.root().Position.X,0,landing.Z-H.root().Position.Z)
 if toJump.Magnitude>.1 then hum:Move(toJump*(1/toJump.Magnitude),false) end
 hum:MoveTo(landing)
 local jumped,takeoffY=nativeJumpTakeoff(character,hum,2)
+if rep then rep.TJTakeoff=tostring(jumped)..":"..tostring(takeoffY) end
 assert(jumped,'Native jump takeoff not observed')
 report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
 report.JumpStartY=takeoffY
@@ -8658,6 +8674,7 @@ local frameDt=math.clamp(now-lastTick,0.016,0.2)
 lastTick=now
 assert(H.clock()<deadline,'Jump landing timed out')
 local root=H.root().Position
+if rep then rep.TJIter=(rep.TJIter or 0)+1;rep.TJAt=tostring(root);rep.TJFloor=tostring(hum.FloorMaterial);rep.TJFlat=flatDistance(root,landing);rep.TJDY=root.Y-landing.Y;rep.TJPointDY=root.Y-point.Y end
 if root.Y>maxY then maxY=root.Y end
 local grounded=hum.FloorMaterial~=Enum.Material.Air
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
@@ -8665,7 +8682,9 @@ if grounded and state==Enum.HumanoidStateType.Landed then
 pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
 state=Enum.HumanoidStateType.Running
 end
+if rep then rep.TJCond=string.format("%s,%s,%s,%s",tostring(grounded),tostring(flatDistance(root,landing)),tostring(math.abs(root.Y-landing.Y)),tostring(math.abs(root.Y-point.Y))) end
 if grounded and flatDistance(root,landing)<=2.2 and (math.abs(root.Y-landing.Y)<=3.5 or math.abs(root.Y-point.Y)<=6.5) then
+if rep then rep.TJBreak=(rep.TJBreak or 0)+1;rep.TJBreakAt=tostring(root) end
 if state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall then
 pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
 end
