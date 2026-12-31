@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-220-no-jump-dwell-stall", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-221-jump-moving-takeoff", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.220"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.221"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8518,6 +8518,9 @@ local horizontal=flatDistance(startRoot,landing)
 local needJump=horizontal>4 or landing.Y>startRoot.Y+2
 if needJump then
 H.gate(H.root().Position,point,'Jump')
+local toJump=Vector3.new(landing.X-H.root().Position.X,0,landing.Z-H.root().Position.Z)
+if toJump.Magnitude>.1 then hum:Move(toJump*(1/toJump.Magnitude),false) end
+hum:MoveTo(landing)
 local jumped,takeoffY=nativeJumpTakeoff(character,hum,2)
 assert(jumped,'Native jump takeoff not observed')
 report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
