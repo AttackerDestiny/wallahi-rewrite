@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.264"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.265"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7277,6 +7277,13 @@ local activeGliderMode=false
 local activeGliderSpeedMode=false
 local activeLiftOnly=false
 local gliderCornerScale=1
+local planningGroup=false
+local planOps=0
+local function planOp()
+if not planningGroup then return end
+planOps+=1
+if planOps>=32 then planOps=0;H.wait() end
+end
 local TWEEN_FLOOR_CACHE_LIMIT=12000
 local TWEEN_CORRIDOR_CACHE_LIMIT=128
 local TWEEN_SLAB_BRIDGE=2.5
@@ -7451,6 +7458,7 @@ local top,base=floorSampleAt(x,z,expected,offset,character)
 if not top and not base then return {} end
 local y=top or base
 points[i]=Vector3.new(x,y,z)
+planOp()
 end
 return points,stride
 end
@@ -7479,6 +7487,7 @@ if (i-1)%step==0 or i==last then
 if not bodyClear(Vector3.new(p.X,p.Y+TWEEN_GROUND_BIAS,p.Z),character)then return false end
 end
 previous=p
+planOp()
 end
 return true
 end
@@ -7609,17 +7618,18 @@ local expansions=0
 local planStarted=os.clock()
 local timedOut=false
 while openCount>0 do
-if os.clock()-planStarted>.03 then break end
+planOp()
+if os.clock()-planStarted>1.5 then break end
 local node=heapPop()
 if node and not closed[node.key]then
 closed[node.key]=true
 if node.key==goalKey then found=true;break end
 expansions+=1
-if expansions>300 then break end
+if expansions>120 then planOp();break end
 local cur=cellAt(node.ix,node.iz)
 if cur then
 for _,d in ipairs(dirs)do
-if os.clock()-planStarted>.03 then timedOut=true;break end
+if os.clock()-planStarted>1.5 then timedOut=true;break end
 local nix=node.ix+d[1]
 local niz=node.iz+d[2]
 local targetEntry=passable(nix,niz)
@@ -8357,13 +8367,15 @@ end
 dropSkip[firstTarget]=true
 end
 end
+planningGroup=true
+planOps=0
 if firstTarget then
 local preRoot=H.root().Position
 local preMove=Vector3.new(firstTarget.Target.X-preRoot.X,0,firstTarget.Target.Z-preRoot.Z)
 if preMove.Magnitude>.1 then
 local preDir=preMove*(1/preMove.Magnitude)
 local preSafe=true
-for _,d in ipairs({1.2,2.4,3.6})do
+for _,d in ipairs({1.2,2.4,3.6,4.8,6.4,8.0})do
 if d>preMove.Magnitude then break end
 local fy=floorSampleAt(preRoot.X+preDir.X*d,preRoot.Z+preDir.Z*d,preRoot.Y,offset,character)
 if not fy or preRoot.Y-fy>6.0 then preSafe=false;break end
@@ -8440,6 +8452,7 @@ local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 gliderCornerScale=1
+planningGroup=false
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
 report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-planClock)
@@ -8485,7 +8498,7 @@ local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/m
 extendSurface(cursor+currentLookahead*2+40,1)
 local nearest=cursor
 local best=math.huge
-local limit=math.min(#surface,cursor+currentLookahead+2)
+local limit=math.min(#surface,cursor+currentLookahead+16)
 for j=cursor,limit do
 local d=flatDistance(root,surface[j])+math.abs(root.Y-surface[j].Y)*.25
 if d<best then best=d;nearest=j end
