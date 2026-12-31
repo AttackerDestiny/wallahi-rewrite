@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-185-wallahi-default-config", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-186-blocked-node-cache", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.185"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.186"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6507,6 +6507,12 @@ local function nodeOnStructure(point)
 local hit=workspace:Raycast(point+Vector3.new(0,4,0),Vector3.new(0,-12,0),raycastParams)
 return hit and hit.Instance and hiveStructurePart(hit.Instance) or false
 end
+local function nodeBlocked(k)
+entry.blockedNodes=entry.blockedNodes or {}
+local b=entry.blockedNodes[k]
+if b==nil then b=nodeOnStructure(nodePositions[k]) and true or false;entry.blockedNodes[k]=b end
+return b
+end
 local startCandidates,goalCandidates={},{}
 for k, nodePosition in pairs(nodePositions) do
 local dStart=(from-nodePosition).Magnitude
@@ -6523,7 +6529,7 @@ if not (rejected and rejected.Starts and rejected.Starts[k]) then
 local nodePosition=nodePositions[k]
 local standing=cachedStanding(k,nodePosition)
 local startRise=standing.Y-from.Y
-if c.d<huge and startRise<=5 and startRise>=-60 and not nodeOnStructure(nodePosition)
+if c.d<huge and startRise<=5 and startRise>=-60 and not nodeBlocked(k)
 and attachmentClear(from,standing)
 and not workspace:Raycast(from,standing-from,gateParams) then
 huge=c.d;startNode=k;break
@@ -6533,7 +6539,7 @@ end
 if not startNode then
 for _,c in ipairs(startCandidates) do
 local k=c.k
-if not (rejected and rejected.Starts and rejected.Starts[k]) and not nodeOnStructure(nodePositions[k]) then startNode=k;break end
+if not (rejected and rejected.Starts and rejected.Starts[k]) and not nodeBlocked(k) then startNode=k;break end
 end
 end
 for _,c in ipairs(goalCandidates) do
@@ -6543,7 +6549,7 @@ local k=c.k
 local nodePosition=nodePositions[k]
 local standing=cachedStanding(k,nodePosition)
 local inRegion=interactionPoint(standing)and attachmentClear(standing,standing)
-if not nodeOnStructure(nodePosition) and (inRegion or (math.abs(nodePosition.Y+.5-destination.Y)<=6 and attachmentClear(standing,destination)
+if not nodeBlocked(k) and (inRegion or (math.abs(nodePosition.Y+.5-destination.Y)<=6 and attachmentClear(standing,destination)
 and not workspace:Raycast(standing,destination-standing,gateParams))) then
 if inRegion then regionGoals[k]=standing end
 goals[k]=c.d
@@ -6594,7 +6600,7 @@ end
 local currentPosition = nodePositions[currentNode]
 for k, link in pairs(nodeLinks[currentNode]) do
 local neighborPosition = nodePositions[k]
-if nodePositions[k] and not closedSet[k] and not nodeOnStructure(nodePositions[k]) and link.label~="Reset"
+if nodePositions[k] and not closedSet[k] and not nodeBlocked(k) and link.label~="Reset"
 and not(link.label=="DiamondGlider"and capability.glider~=true)
 and not(gliderExits[link.label]and capability.glider~=true)
 and not (coconutLocked and link.label=="CoconutJump")
