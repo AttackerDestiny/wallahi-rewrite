@@ -9074,7 +9074,7 @@ end)
 local h=getHumanoid()
 h:MoveTo(exit)
 local reached=false
-local exitDeadline=os.clock()+4
+local exitDeadline=os.clock()+6
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
 if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
 RunService.Heartbeat:Wait()
@@ -9086,7 +9086,9 @@ RunService.Heartbeat:Wait()
 end
 if not prefetchDone then pcall(task.cancel,prefetchWorker); state.coopYield=false end
 end
-if not reached or state.stop or not cfg or h.Health<=0 or (getRootPart().Position-exit).Magnitude>5 then
+local exitDistance=(getRootPart().Position-exit).Magnitude
+if reached or exitDistance<=5 then reached=true end
+if not reached or state.stop or not cfg or h.Health<=0 then
 error("Hive lane exit blocked",0)
 end
 end
