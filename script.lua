@@ -9709,8 +9709,7 @@ error("return", 0)
 else
 local rNow = getRootPart().Position
 local flatNow = distanceTo(target, true)
-local vNow = getRootPart().AssemblyLinearVelocity
-if flatNow <= 3.5 and rNow.Y > target.Y and vNow.Y <= 1 then
+if flatNow <= 3.5 and rNow.Y > target.Y + 7 then
 break
 end
 getHumanoid():MoveTo(target)
