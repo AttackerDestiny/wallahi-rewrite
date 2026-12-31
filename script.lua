@@ -9702,17 +9702,29 @@ local hum = getHumanoid()
 local rootPos = getRootPart().Position
 local dx, dz = target.X - rootPos.X, target.Z - rootPos.Z
 local flat = math.sqrt(dx * dx + dz * dz)
-hum:MoveTo(target)
-if not grounded() then return end
+local okState, currentState = pcall(function() return hum:GetState() end)
+local state = okState and currentState or nil
+local airborne = hum.FloorMaterial == Enum.Material.Air or state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping
+local aim = target
+if airborne and rootPos.Y >= target.Y - 1 then
+if flat > 2.4 then
+aim = Vector3.new(target.X - dx / flat * 2.4, target.Y, target.Z - dz / flat * 2.4)
+else
+aim = Vector3.new(rootPos.X, target.Y, rootPos.Z)
+end
+end
+hum:MoveTo(aim)
+if grounded() then
 if flat < lastFlat - 0.08 then
 lastFlat = flat
 lastProgressAt = os.clock()
 end
-if target.Y - rootPos.Y > 3 and os.clock() - lastJumpAt > 0.5 then
+if state == Enum.HumanoidStateType.Running and target.Y - rootPos.Y > 3 and os.clock() - lastJumpAt > 0.25 then
 if flat <= 9.8 or os.clock() - lastProgressAt > 0.25 then
 lastJumpAt = os.clock()
 lastProgressAt = os.clock()
 disableJumpRequests()
+end
 end
 end
 end
