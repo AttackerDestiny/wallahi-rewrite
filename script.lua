@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.261"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.262"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8696,7 +8696,7 @@ local step=speed*math.min(frameDt,0.15)
 if dMag<=.05 then
 hum:Move(Vector3.zero,false)
 elseif dMag<=3 then
-local mag=math.clamp((dMag*.85)/math.max(step,.05),.10,1)
+local mag=math.clamp((dMag*.85)/math.max(step,.05),.22,1)
 hum:Move(d*(mag/dMag),false)
 else
 hum:MoveTo(landing+d*(math.min(2.5,dMag-2.5)/dMag))
