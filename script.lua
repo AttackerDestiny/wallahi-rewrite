@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.288"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8383,6 +8383,7 @@ local routeTargets={remaining[1]}
 for i=2,#remaining do
 local previousTarget=remaining[i-1]
 local nextTarget=remaining[i]
+if nextTarget.Position.Y-previousTarget.Position.Y>8 and flatDistance(previousTarget.Position,nextTarget.Position)<6 then break end
 if legHasDrop(previousTarget.Target,nextTarget.Target,offset,character)then break end
 if crossesLadderClimb(previousTarget.Target,nextTarget.Target)then break end
 routeTargets[#routeTargets+1]=nextTarget
@@ -8771,6 +8772,25 @@ H.wait()
 end
 stopTween()
 end
+local function pepperClimbWaypoints(root,target,offset,character)
+if math.abs(target.X+384)>8 or math.abs(target.Z-481)>8 or math.abs(target.Y-95)>8 then return nil end
+local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=character and{character}or{};params.RespectCanCollide=true
+local function floorAt(x,z)
+local hit=workspace:Raycast(Vector3.new(x,140,z),Vector3.new(0,-90,0),params)
+if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then return hit.Position.Y end
+return nil
+end
+local sx,sz=target.X+16,target.Z-15
+local px,pz=target.X+16,target.Z-13
+local sy,py=floorAt(sx,sz),floorAt(px,pz)
+if not sy or not py then return nil end
+local shelfRoot=sy+offset-TWEEN_GROUND_BIAS
+local plateauRoot=py+offset-TWEEN_GROUND_BIAS
+local rise1=shelfRoot-root.Y
+local rise2=plateauRoot-shelfRoot
+if rise1<4 or rise1>17 or rise2<2 or rise2>18 then return nil end
+return Vector3.new(sx,sy,sz),Vector3.new(px,py,pz)
+end
 local function run()
 report.TweenPlanSeconds=nil
 local enterAt=H.clock()
@@ -8849,7 +8869,35 @@ i+=1
 elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
+local handled=false
+if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>22 then
+local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
+if okFind and shelf and plateau then
+local okClimb=pcall(function()
+tweenJump(shelf,character,jumpPoint)
+tweenJump(plateau,character,shelf)
+tweenJump(w.Position,character,plateau)
+end)
+if okClimb then
+report.ClimbSteps=(report.ClimbSteps or 0)+1
+report.Jumps=(report.Jumps or 0)+1
+i+=1
+handled=true
+end
+end
+end
+if not handled then
 tweenJump(w.Position,character,jumpPoint)
+report.Jumps=(report.Jumps or 0)+1
+i+=1
+end
+else
+local stepFrom=path[i-1]and path[i-1].Position or H.root().Position
+local stepRise=w.Position.Y-H.root().Position.Y
+local stepFlat=flatDistance(H.root().Position,w.Position)
+if stepRise>8 and stepFlat<6 then
+refreshStatus(report,'JUMP',true)
+tweenJump(w.Position,character,stepFrom)
 report.Jumps=(report.Jumps or 0)+1
 i+=1
 else
@@ -8866,6 +8914,7 @@ i+=1
 end
 if #group>0 then
 tweenRoute(group,character,true)
+end
 end
 end
 end
