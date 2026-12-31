@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-204-clear-console", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-205-floor-high-probe", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.204"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.205"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7329,6 +7329,14 @@ if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then
 local value=hit.Position.Y+offset-TWEEN_GROUND_BIAS
 if math.abs(value-expectedY)>10 then hit=nil end
 else hit=nil end
+if not hit then
+local highOrigin=Vector3.new(x,expectedY+9,z)
+local highHit=workspace:Raycast(highOrigin,Vector3.new(0,-22,0),floorParams)
+if highHit and highHit.Position and highHit.Normal and highHit.Normal.Y>=.5 then
+local highValue=highHit.Position.Y+offset-TWEEN_GROUND_BIAS
+if math.abs(highValue-expectedY)<=10 then hit=highHit end
+end
+end
 if not hit then
 origin=Vector3.new(x,expectedY+1,z)
 hit=workspace:Raycast(origin,Vector3.new(0,-36,0),floorParams)
