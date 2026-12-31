@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-207-ladder-drop-detect", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-208-ladder-part-helper", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.207"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.208"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7994,6 +7994,18 @@ report.DropFall={StartY=fallFrom,EndY=H.root().Position.Y,Seconds=fallStart and(
 end
 return leftGround
 end
+local function isLadderPart(part)
+if not part or type(part.IsA)~="function" then return false end
+if part:IsA("TrussPart") then return true end
+local ancestor=part.Parent
+local misc=workspace.Decorations and workspace.Decorations:FindFirstChild("Misc")
+for _=1,3 do
+if not ancestor then break end
+if ancestor.Parent==misc and type(ancestor.Name)=="string" and ancestor.Name:match("^Ladder") then return true end
+ancestor=ancestor.Parent
+end
+return false
+end
 local function legHasDrop(fromPoint,toPoint,offset,character)
 if toPoint.Y>=fromPoint.Y-3.5 then return false end
 local flat=flatDistance(fromPoint,toPoint)
@@ -8007,7 +8019,7 @@ local origin=Vector3.new(x,fromPoint.Y+6,z)
 for _=1,3 do
 local hit=workspace:Raycast(origin,Vector3.new(0,-(origin.Y-(toPoint.Y-10)),0),floorParams)
 if not hit then break end
-if ladder(hit.Instance)then return true end
+if isLadderPart(hit.Instance)then return true end
 origin=hit.Position-Vector3.new(0,.25,0)
 end
 end
