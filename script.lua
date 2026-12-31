@@ -8044,13 +8044,13 @@ if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(En
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
 local pos=H.root().Position
 if flatDistance(pos,landing)<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
-if dropHops>=3 then return false end
-if H.clock()>=nextDropHopAt then
-dropHops+=1
-nextDropHopAt=H.clock()+.35
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 hum:MoveTo(landing)
+if H.clock()>=nextDropHopAt then
+if dropHops>=3 then return false end
+dropHops+=1
+nextDropHopAt=H.clock()+.12
 hum.Jump=true
 report.DropHops=(report.DropHops or 0)+1
 end
@@ -8360,7 +8360,7 @@ marks[builtTargets]=#surface
 buildCurrent=t.Target
 end
 end
-extendSurface(lookaheadSteps+2,2)
+extendSurface(lookaheadSteps+2,1)
 if #surface==0 then error('No owned game platform beneath tween route',0) end
 local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
