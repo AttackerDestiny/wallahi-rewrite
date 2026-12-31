@@ -106,7 +106,6 @@ local okAll, errAll = pcall(function()
                         local prepRes = ""
                         local rp = rootPos()
                         if not rp or (rp - startPos).Magnitude > 8 then
-                            local t0 = os.clock()
                             local done = false
                             local co = task.spawn(function()
                                 local ok, r = pcall(function() return WallahiGoTo(startPos, "Prep") end)
@@ -149,6 +148,7 @@ local okAll, errAll = pcall(function()
                             local backDetails = {}
                             local backActive = false
                             local stallDetails = {}
+                            local t0 = os.clock()
                             local conn = hb:Connect(function()
                                 local now = os.clock()
                                 local dt = now - lastBeat
