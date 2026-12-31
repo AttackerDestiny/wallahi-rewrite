@@ -1257,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-170-ladder-plates-and-zone2", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-171-straight-ladder-routes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.170"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.171"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6265,21 +6265,30 @@ local floorHit=workspace:Raycast(to+Vector3.new(0,3,0),Vector3.new(0,-60,0),rayc
 if floorHit and floorHit.Position and floorHit.Normal and floorHit.Normal.Y>.65 then
 destination=floorHit.Position+Vector3.new(0,3,0)
 end
-local function ladder(part)
-if not part or type(part.IsA)~="function"then return false end
-if part:IsA("TrussPart")then return true end
+local function climbPlate(part)
+if not part or type(part.IsA)~="function" or not part:IsA("BasePart")then return false end
 local ancestor=part.Parent
 local misc=workspace.Decorations:FindFirstChild("Misc")
 for _=1,3 do
 if not ancestor then break end
-if ancestor.Parent==misc and type(ancestor.Name)=="string"then
-if ancestor.Name:match("^Ladder")then return true end
-if ancestor.Name=="Model" and part:IsA("BasePart")then
+if ancestor.Parent==misc and ancestor.Name=="Model"then
 local sz=part.Size
 local ok,up=pcall(function()return part.CFrame.UpVector end)
 if ok and sz and math.max(sz.X,sz.Y,sz.Z)>=6 and math.abs(up.Y)<.8 then return true end
 end
+ancestor=ancestor.Parent
 end
+return false
+end
+local function ladder(part)
+if not part or type(part.IsA)~="function"then return false end
+if part:IsA("TrussPart")then return true end
+if climbPlate(part)then return true end
+local ancestor=part.Parent
+local misc=workspace.Decorations:FindFirstChild("Misc")
+for _=1,3 do
+if not ancestor then break end
+if ancestor.Parent==misc and type(ancestor.Name)=="string"and ancestor.Name:match("^Ladder")then return true end
 ancestor=ancestor.Parent
 end
 return false
@@ -6367,6 +6376,7 @@ end
 local hit=workspace:Raycast(first,last-first,raycastParams)
 local steps=hit and ladder(hit.Instance)
 local clear=not hit or steps or hit.Normal and (hit.Normal.Y>0.05 or rise<=0 and hit.Normal.Y< -0.05)
+if clear and hit and rise>4 and climbPlate(hit.Instance)and math.abs(last.X-first.X)>1.5 and math.abs(last.Z-first.Z)>1.5 then clear=false end
 if clear and not steps and flat>0.1 then
 local side=Vector3.new(-(last.Z-first.Z),0,last.X-first.X)*(1.25/flat)
 for _,offset in ipairs({side,side*-1})do
@@ -6579,10 +6589,6 @@ for i=#approach,1,-1 do local step=approach[i];table.insert(pathPoints,1,{Positi
 else
 table.insert(pathPoints, 1, { Position = (cameFromEntry.connection.label==""or geometry and geometry.steps)and standingNode(nodePositions[parent])or nodePositions[parent], Label = cameFromEntry.connection.label, FromId=cameFromEntry.parent, ToId=parent,
 Steps=geometry and geometry.steps==true })
-end
-local point=nodePositions[parent]
-if math.abs(point.X-108)<.1 and math.abs(point.Y-31)<.1 and math.abs(point.Z-189)<.1 then
-table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=true})
 end
 parent = cameFromEntry.parent
 end
