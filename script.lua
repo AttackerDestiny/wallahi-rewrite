@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.282"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8780,6 +8780,23 @@ local findAt=H.clock()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
 report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas tween route')
+local function pathHasUnreachableJump(p)
+for idx=2,#p do
+local label=p[idx].Label or''
+if(label=='Jump'or label=='Jump1')and p[idx].Position.Y-p[idx-1].Position.Y>20 then return true end
+end
+return false
+end
+if pathHasUnreachableJump(path)then
+local savedJumps=cfg.vars.jumpshortcuts
+cfg.vars.jumpshortcuts=false
+local okAlt,alt=pcall(H.find,H.root().Position,target,H.cfg.vars.cannon==true)
+cfg.vars.jumpshortcuts=savedJumps
+if okAlt and type(alt)=='table'and #alt>0 and not pathHasUnreachableJump(alt)then
+path=alt
+report.Detours=(report.Detours or 0)+1
+end
+end
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
 local labels={}
