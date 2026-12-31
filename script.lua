@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.256"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.257"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7512,7 +7512,7 @@ local minZ=math.min(fromPoint.Z,toPoint.Z)-margin
 local maxZ=math.max(fromPoint.Z,toPoint.Z)+margin
 local width=maxX-minX
 local depth=maxZ-minZ
-local cell=math.max(1.2,math.sqrt((width*depth)/2600))
+local cell=math.max(1.5,math.sqrt((width*depth)/900))
 local nx=math.max(2,math.ceil(width/cell))
 local nz=math.max(2,math.ceil(depth/cell))
 cell=math.max(width/nx,depth/nz)
@@ -7607,17 +7607,19 @@ local dirs={{1,0,1},{-1,0,1},{0,1,1},{0,-1,1},{1,1,1.4142},{1,-1,1.4142},{-1,1,1
 local found=false
 local expansions=0
 local planStarted=os.clock()
+local timedOut=false
 while openCount>0 do
-if os.clock()-planStarted>.04 then break end
+if os.clock()-planStarted>.03 then break end
 local node=heapPop()
 if node and not closed[node.key]then
 closed[node.key]=true
 if node.key==goalKey then found=true;break end
 expansions+=1
-if expansions>900 then break end
+if expansions>300 then break end
 local cur=cellAt(node.ix,node.iz)
 if cur then
 for _,d in ipairs(dirs)do
+if os.clock()-planStarted>.03 then timedOut=true;break end
 local nix=node.ix+d[1]
 local niz=node.iz+d[2]
 local targetEntry=passable(nix,niz)
@@ -7641,6 +7643,7 @@ end
 end
 end
 end
+if timedOut then break end
 if not found then return nil end
 local keys={}
 local k=goalKey
