@@ -1491,7 +1491,9 @@ table.insert(disabledConnections, connection)
 connection:Disable()
 end
 end)
-getHumanoid().Jump = true
+local jh=getHumanoid()
+jh.Jump = false
+jh.Jump = true
 for _, connection in ipairs(disabledConnections) do
 connection:Enable()
 end
@@ -7864,6 +7866,7 @@ if hum.FloorMaterial==Enum.Material.Air then return false end
 local okState,state=pcall(function()return hum:GetState()end)
 if okState and(state==Enum.HumanoidStateType.Physics or state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.GettingUp or state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall)then return false end
 local startY=H.root().Position.Y
+hum.Jump=false
 hum.Jump=true
 local untilTime=H.clock()+.45
 while H.clock()<untilTime do
@@ -7879,6 +7882,7 @@ if jumpedNow then return true,startNow end
 while H.clock()<deadline do
 if waitGroundedRecovery(character,hum,math.min(.75,math.max(.05,deadline-H.clock())))then
 local startY=H.root().Position.Y
+hum.Jump=false
 hum.Jump=true
 local untilTime=H.clock()+.45
 while H.clock()<untilTime do
