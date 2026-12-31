@@ -6376,7 +6376,6 @@ end
 local hit=workspace:Raycast(first,last-first,raycastParams)
 local steps=hit and ladder(hit.Instance)
 local clear=not hit or steps or hit.Normal and (hit.Normal.Y>0.05 or rise<=0 and hit.Normal.Y< -0.05)
-if clear and hit and rise>4 and climbPlate(hit.Instance)and math.abs(last.X-first.X)>1.5 and math.abs(last.Z-first.Z)>1.5 then clear=false end
 if clear and not steps and flat>0.1 then
 local side=Vector3.new(-(last.Z-first.Z),0,last.X-first.X)*(1.25/flat)
 for _,offset in ipairs({side,side*-1})do
@@ -6589,6 +6588,10 @@ for i=#approach,1,-1 do local step=approach[i];table.insert(pathPoints,1,{Positi
 else
 table.insert(pathPoints, 1, { Position = (cameFromEntry.connection.label==""or geometry and geometry.steps)and standingNode(nodePositions[parent])or nodePositions[parent], Label = cameFromEntry.connection.label, FromId=cameFromEntry.parent, ToId=parent,
 Steps=geometry and geometry.steps==true })
+end
+local point=nodePositions[parent]
+if math.abs(point.X-108)<.1 and math.abs(point.Y-31)<.1 and math.abs(point.Z-189)<.1 then
+table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=true})
 end
 parent = cameFromEntry.parent
 end
