@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-208-ladder-part-helper", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-209-ladder-floor-normal", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.208"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.209"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7314,6 +7314,24 @@ end
 local power=tonumber(hum.JumpPower)or 50
 return math.max(power*power/(2*workspace.Gravity),1)
 end
+local function isLadderPart(part)
+if not part or type(part.IsA)~="function" then return false end
+if part:IsA("TrussPart") then return true end
+local ancestor=part.Parent
+local misc=workspace.Decorations and workspace.Decorations:FindFirstChild("Misc")
+for _=1,3 do
+if not ancestor then break end
+if ancestor.Parent==misc and type(ancestor.Name)=="string" and ancestor.Name:match("^Ladder") then return true end
+ancestor=ancestor.Parent
+end
+return false
+end
+local function floorNormalOk(hit)
+local n=hit and hit.Normal
+if not n then return false end
+if n.Y>=.5 then return true end
+return n.Y>=.25 and isLadderPart(hit.Instance)
+end
 local function floorSampleAt(x,z,expectedY,offset,character)
 local ix=math.floor(x*2+.5)
 local iz=math.floor(z*2+.5)
@@ -7325,14 +7343,14 @@ local topRoot,baseRoot
 floorParams.FilterDescendantsInstances=character and{character}or{}
 local origin=Vector3.new(x,expectedY+2,z)
 local hit=workspace:Raycast(origin,Vector3.new(0,-18,0),floorParams)
-if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then
+if hit and hit.Position and hit.Normal and floorNormalOk(hit) then
 local value=hit.Position.Y+offset-TWEEN_GROUND_BIAS
 if math.abs(value-expectedY)>10 then hit=nil end
 else hit=nil end
 if not hit then
 local highOrigin=Vector3.new(x,expectedY+9,z)
 local highHit=workspace:Raycast(highOrigin,Vector3.new(0,-22,0),floorParams)
-if highHit and highHit.Position and highHit.Normal and highHit.Normal.Y>=.5 then
+if highHit and highHit.Position and highHit.Normal and floorNormalOk(highHit) then
 local highValue=highHit.Position.Y+offset-TWEEN_GROUND_BIAS
 if math.abs(highValue-expectedY)<=10 then hit=highHit end
 end
@@ -7340,7 +7358,7 @@ end
 if not hit then
 origin=Vector3.new(x,expectedY+1,z)
 hit=workspace:Raycast(origin,Vector3.new(0,-36,0),floorParams)
-if hit and not(hit.Position and hit.Normal and hit.Normal.Y>=.5)then hit=nil end
+if hit and not(hit.Position and floorNormalOk(hit))then hit=nil end
 end
 if hit then
 topRoot=hit.Position.Y+offset-TWEEN_GROUND_BIAS
@@ -7993,18 +8011,6 @@ report.Drops=(report.Drops or 0)+1
 report.DropFall={StartY=fallFrom,EndY=H.root().Position.Y,Seconds=fallStart and(H.clock()-fallStart)or 0}
 end
 return leftGround
-end
-local function isLadderPart(part)
-if not part or type(part.IsA)~="function" then return false end
-if part:IsA("TrussPart") then return true end
-local ancestor=part.Parent
-local misc=workspace.Decorations and workspace.Decorations:FindFirstChild("Misc")
-for _=1,3 do
-if not ancestor then break end
-if ancestor.Parent==misc and type(ancestor.Name)=="string" and ancestor.Name:match("^Ladder") then return true end
-ancestor=ancestor.Parent
-end
-return false
 end
 local function legHasDrop(fromPoint,toPoint,offset,character)
 if toPoint.Y>=fromPoint.Y-3.5 then return false end
