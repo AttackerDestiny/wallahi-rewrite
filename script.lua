@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.237"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.238"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8045,7 +8045,7 @@ if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(En
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
 local pos=H.root().Position
 local horiz=flatDistance(pos,landing)
-if horiz<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
+if horiz<=14 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
 if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 if horiz>3 then hum:MoveTo(landing) end
