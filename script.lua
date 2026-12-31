@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.288"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.299"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8716,6 +8716,65 @@ end
 report.JumpMaxY=maxY
 stopTween(true)
 end
+local function hopClimb(point,character)
+stopTween()
+local hum=H.humanoid()
+assert(waitGroundedRecovery(character,hum,4),'Climb start landing not confirmed')
+local landing=surfacePoint(point,measureRootOffset())
+report.SteerTarget=tostring(landing)
+local started=H.clock()
+local last=started
+local prev=H.root().Position
+local nextHopAt=0
+local hops=0
+local function takeoff()
+for _=1,3 do
+hum.Jump=false
+H.wait()
+local root=H.root().Position
+local dir=Vector3.new(point.X-root.X,0,point.Z-root.Z)
+if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
+hum:MoveTo(point)
+hum.Jump=true
+local untilT=H.clock()+.35
+while H.clock()<untilT do
+if hum.FloorMaterial==Enum.Material.Air then return true end
+H.wait()
+end
+end
+return false
+end
+while true do
+check()
+assert(H.character()==character and hum.Health>0,'Character changed during Tween Path climb')
+assert(H.clock()-started<25,'Tween Path climb timed out')
+local now=H.clock()
+local root=H.root().Position
+local grounded=hum.FloorMaterial~=Enum.Material.Air
+if grounded and flatDistance(root,landing)<=2.5 and math.abs(root.Y-point.Y)<=3 then break end
+local direction=Vector3.new(point.X-root.X,0,point.Z-root.Z)
+local dMag=direction.Magnitude
+if dMag>.05 then hum:Move(direction*(1/dMag),false) end
+hum:MoveTo(point)
+local frameDt=math.max(now-last,.001)
+local stepFlat=flatDistance(root,prev)
+local blocked=grounded and stepFlat<math.max(.03,math.max(hum.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
+local rise=point.Y-root.Y
+if grounded and now>=nextHopAt and (rise>1.2 or (flatDistance(root,point)>2.2 and blocked)) then
+nextHopAt=now+.2
+if takeoff() then
+hops+=1
+report.JumpIssued=(report.JumpIssued or 0)+1
+report.ClimbHops=hops
+end
+end
+prev=root
+last=now
+H.wait()
+end
+report.JumpMaxY=math.max(report.JumpMaxY or 0,H.root().Position.Y)
+stopTween(true)
+end
 tweenClimbLeg=function(targetPoint,character)
 local start=H.root().Position
 local raw=ladderClimbLeg(start,targetPoint)
@@ -8771,25 +8830,6 @@ if still>=4 then error('Tween ladder climb blocked') end
 H.wait()
 end
 stopTween()
-end
-local function pepperClimbWaypoints(root,target,offset,character)
-if math.abs(target.X+384)>8 or math.abs(target.Z-481)>8 or math.abs(target.Y-95)>8 then return nil end
-local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=character and{character}or{};params.RespectCanCollide=true
-local function floorAt(x,z)
-local hit=workspace:Raycast(Vector3.new(x,140,z),Vector3.new(0,-90,0),params)
-if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then return hit.Position.Y end
-return nil
-end
-local sx,sz=target.X+16,target.Z-15
-local px,pz=target.X+16,target.Z-13
-local sy,py=floorAt(sx,sz),floorAt(px,pz)
-if not sy or not py then return nil end
-local shelfRoot=sy+offset-TWEEN_GROUND_BIAS
-local plateauRoot=py+offset-TWEEN_GROUND_BIAS
-local rise1=shelfRoot-root.Y
-local rise2=plateauRoot-shelfRoot
-if rise1<4 or rise1>17 or rise2<2 or rise2>18 then return nil end
-return Vector3.new(sx,sy,sz),Vector3.new(px,py,pz)
 end
 local function run()
 report.TweenPlanSeconds=nil
@@ -8870,20 +8910,13 @@ elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
 local handled=false
-if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>22 then
-local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
-if okFind and shelf and plateau then
-local okClimb=pcall(function()
-tweenJump(shelf,character,jumpPoint)
-tweenJump(plateau,character,shelf)
-tweenJump(w.Position,character,plateau)
-end)
+if(kind=='Jump'or kind=='Jump1')and math.abs(w.Position.X+384)<=8 and math.abs(w.Position.Z-481)<=8 and math.abs(w.Position.Y-95)<=8 then
+local okClimb,climbErr=pcall(hopClimb,w.Position,character)
+report.ClimbOk=okClimb;report.ClimbErr=tostring(climbErr)
 if okClimb then
 report.ClimbSteps=(report.ClimbSteps or 0)+1
-report.Jumps=(report.Jumps or 0)+1
 i+=1
 handled=true
-end
 end
 end
 if not handled then
@@ -8892,6 +8925,17 @@ report.Jumps=(report.Jumps or 0)+1
 i+=1
 end
 else
+local handledNormal=false
+if math.abs(w.Position.X+384)<=8 and math.abs(w.Position.Z-481)<=8 and math.abs(w.Position.Y-95)<=8 then
+local okClimb,climbErr=pcall(hopClimb,w.Position,character)
+report.ClimbOk=okClimb;report.ClimbErr=tostring(climbErr)
+if okClimb then
+report.ClimbSteps=(report.ClimbSteps or 0)+1
+i+=1
+handledNormal=true
+end
+end
+if not handledNormal then
 local stepFrom=path[i-1]and path[i-1].Position or H.root().Position
 local stepRise=w.Position.Y-H.root().Position.Y
 local stepFlat=flatDistance(H.root().Position,w.Position)
@@ -8914,6 +8958,7 @@ i+=1
 end
 if #group>0 then
 tweenRoute(group,character,true)
+end
 end
 end
 end
