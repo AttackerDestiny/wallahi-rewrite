@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-218-lowfps-prefetch-budget", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-219-drop-air-steer", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.218"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.219"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7963,6 +7963,11 @@ pcall(function()
 if hum:GetState()==Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
 end)
 local dropJumped=false
+local function steerDropAir()
+local pos=H.root().Position
+local d=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+if d.Magnitude>.05 then H.humanoid():Move(d*(1/d.Magnitude),false) end
+end
 local function assistDropJump(pos)
 if dropJumped or hum.FloorMaterial==Enum.Material.Air then return end
 local direction=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
@@ -7983,7 +7988,7 @@ while H.clock()<walkUntil do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
 if hum.FloorMaterial==Enum.Material.Air then
-leftGround=true;fallFrom=H.root().Position.Y;fallStart=H.clock();hum:Move(Vector3.zero,false);break
+leftGround=true;fallFrom=H.root().Position.Y;fallStart=H.clock();steerDropAir();break
 end
 local pos=H.root().Position
 if (pos-edgePos).Magnitude>=.05 then edgePos=pos;edgeMove=H.clock()end
@@ -8005,7 +8010,7 @@ assert(H.character()==character and hum.Health>0,'Character changed during Tween
 assert(H.clock()<fallDeadline,'Tween Path drop did not land')
 local pos=H.root().Position
 if hum.FloorMaterial==Enum.Material.Air then
-leftGround=true;fallFrom=pos.Y;fallStart=H.clock();hum:Move(Vector3.zero,false);break
+leftGround=true;fallFrom=pos.Y;fallStart=H.clock();steerDropAir();break
 end
 if (pos-lastPos).Magnitude>=.05 then lastPos=pos;lastMove=H.clock()end
 if H.clock()-lastMove>=.035 then assistDropJump(pos) end
@@ -8033,6 +8038,7 @@ pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
 break
 end
 else
+steerDropAir()
 dropGroundSince=nil
 local y=H.root().Position.Y
 if y<lastDropY-.05 then lastDropY=y;lastDropAt=H.clock();dropNudges=0 end
@@ -8056,7 +8062,10 @@ if leftGround then
 report.Drops=(report.Drops or 0)+1
 report.DropFall={StartY=fallFrom,EndY=H.root().Position.Y,Seconds=fallStart and(H.clock()-fallStart)or 0}
 end
-return leftGround
+local finalPos=H.root().Position
+local landed=leftGround and flatDistance(finalPos,landing)<=8 and math.abs(finalPos.Y-landing.Y)<=6
+if leftGround and not landed then report.DropMiss={EndPos=tostring(finalPos),Landing=tostring(landing)} end
+return landed
 end
 local function legHasDrop(fromPoint,toPoint,offset,character)
 if toPoint.Y>=fromPoint.Y-3.5 then return false end
