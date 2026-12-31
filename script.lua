@@ -1257,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-169-path-debug-revert-climb", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-170-ladder-plates-and-zone2", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.169"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.170"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6272,7 +6272,14 @@ local ancestor=part.Parent
 local misc=workspace.Decorations:FindFirstChild("Misc")
 for _=1,3 do
 if not ancestor then break end
-if ancestor.Parent==misc and type(ancestor.Name)=="string"and ancestor.Name:match("^Ladder")then return true end
+if ancestor.Parent==misc and type(ancestor.Name)=="string"then
+if ancestor.Name:match("^Ladder")then return true end
+if ancestor.Name=="Model" and part:IsA("BasePart")then
+local sz=part.Size
+local ok,up=pcall(function()return part.CFrame.UpVector end)
+if ok and sz and math.max(sz.X,sz.Y,sz.Z)>=6 and math.abs(up.Y)<.8 then return true end
+end
+end
 ancestor=ancestor.Parent
 end
 return false
@@ -7874,9 +7881,12 @@ return false
 end
 local function ladderClimbLeg(fromPoint,toPoint)
 local points={}
-local bottomGround=floorRootAt(56,218,fromPoint.Y,measureRootOffset(),H.character())
-local bottom=Vector3.new(56,math.min(fromPoint.Y,bottomGround or fromPoint.Y),218)
-local top=Vector3.new(62,toPoint.Y,218)
+local mx,mz=(fromPoint.X+toPoint.X)*.5,(fromPoint.Z+toPoint.Z)*.5
+local bx,bz,tx,tz=56,218,62,218
+if mx>=90 and mx<=109 and mz>=174 and mz<=198 then bx,bz,tx,tz=99,180,104,180 end
+local bottomGround=floorRootAt(bx,bz,fromPoint.Y,measureRootOffset(),H.character())
+local bottom=Vector3.new(bx,math.min(fromPoint.Y,bottomGround or fromPoint.Y),bz)
+local top=Vector3.new(tx,toPoint.Y,tz)
 local function addLine(a,b)
 local dx,dy,dz=b.X-a.X,b.Y-a.Y,b.Z-a.Z
 local len=math.sqrt(dx*dx+dy*dy+dz*dz)
@@ -8002,9 +8012,6 @@ end
 end
 local finalTarget=routeTargets[#routeTargets]
 report.TweenTarget=tostring(finalTarget.Target)
-for i=2,#routeTargets do
-if crossesLadderClimb(routeTargets[i-1].Target,routeTargets[i].Target) then error('Native ladder route required',0) end
-end
 local surface,marks=buildRoute(H.root().Position,routeTargets,offset,character,replans>0)
 if #surface==0 then error('No owned game platform beneath tween route',0) end
 local stride=TWEEN_SAMPLE_STEP
