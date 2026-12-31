@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-200-autoquest-field-priority", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-201-autoquest-field-lock", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.200"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.201"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -29159,6 +29159,7 @@ claimCooldown[name] = os.clock() + 20
 end
 end
 v129 = function(options)
+state.autoQuestField=nil
 local popStarAura = cfg.autofarm.autopopstar and (buffs["Pop Star Aura"] or buffs["Tidal Surge"]) or cfg.autofarm.autoscorchingstar and buffs["Scorching Star Aura"] or cfg.autofarm.autogummystar and buffs["Gummy Star Aura"]
 if not popStarAura and cfg.autoquest.claim2 then
 for k in pairs(cfg.autoquest.claim2) do
@@ -30409,6 +30410,7 @@ if v134.Field then
 questData:Status("Auto Quest: Collecting petals in", v134.Field, "(" .. v134.Title .. ")")
 options.petals = true
 questData.Current = v134
+state.autoQuestField=v134.Field
 setField(v134.Field)
 return
 end
@@ -30431,11 +30433,13 @@ local v137 = "(" .. v134.Title .. ")"
 questData:Status("Auto Quest: Collecting", string.lower(v134.Color) .. " petals in", fieldName, v137)
 options.petals = true
 questData.Current = v134
+state.autoQuestField=fieldName
 setField(fieldName)
 return
 end
 questData:Status("Auto Quest: Collecting duped tokens in " .. v134.Field .. " (" .. v134.Title .. ")")
 options.dupedtokensquest = true
+state.autoQuestField=v134.Field
 setField(v134.Field)
 return
 end
@@ -30445,6 +30449,7 @@ if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 options.gooquest = true
 end
 questData.Current = v134
+state.autoQuestField=v134.Field
 setField(v134.Field)
 return
 end
@@ -30461,6 +30466,7 @@ if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 options.gooquest = true
 end
 questData.Current = v134
+state.autoQuestField=autoquest.bestbluefield
 setField(autoquest.bestbluefield)
 return
 end
@@ -30470,6 +30476,7 @@ if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 options.gooquest = true
 end
 questData.Current = v134
+state.autoQuestField=autoquest.bestredfield
 setField(autoquest.bestredfield)
 return
 end
@@ -30487,6 +30494,7 @@ if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 options.gooquest = true
 end
 questData.Current = v134
+state.autoQuestField=autoquest.bestwhitefield
 setField(autoquest.bestwhitefield)
 return
 end
@@ -32912,6 +32920,9 @@ if aqNow>=(state.nextAutoQuestAt or 0) then
 state.nextAutoQuestAt=aqNow+(not cfg.misc.follow or cfg.misc.follow=="None"and 1 or 2)
 v129(options)
 end
+end
+if state.autoQuestField and currentFieldName~=state.autoQuestField then
+setField(state.autoQuestField)
 end
 if currentFieldName == "Stump Field" then
 killStumpSnail(true)
