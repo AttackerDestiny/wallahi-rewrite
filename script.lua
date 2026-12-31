@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-194-ladder-progress-jump", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-195-weighted-astar-and-leg-pacing", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.194"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.195"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6555,7 +6555,7 @@ if not startNode or not goalNode then
 _G.WallahiPathDebug={State="no-endpoint",From=tostring(from),To=tostring(to),Start=startNode,Goal=goalNode,StartCandidates=#startCandidates,GoalCandidates=#goalCandidates}
 return
 end
-local magnitude = (to - from).Magnitude
+local magnitude = (to - from).Magnitude*1.4
 local goalPosition = destination
 for k,d in pairs(goals)do if d>huge2+20 then goals[k]=nil end end
 local bestGoal,bestCost=nil,math.huge
@@ -6650,7 +6650,7 @@ newCost = baseCost + (from - currentPosition).Magnitude * 0.7
 end
 if not openSet[k] then
 local v92 = newCost
-local magnitude2 = useCannon and 0 or (neighborPosition - goalPosition).Magnitude
+local magnitude2 = useCannon and 0 or (neighborPosition - goalPosition).Magnitude*1.4
 openSet[k] = { v92, magnitude2, v92 + magnitude2 }
 heapPush(k,v92,magnitude2,v92+magnitude2)
 cameFrom[k] = { parent = currentNode, connection = link }
@@ -8127,6 +8127,7 @@ end
 dropSkip[firstTarget]=true
 end
 end
+local planClock=H.clock()
 local remaining={}
 for i=targetIndex,#targets do remaining[#remaining+1]=targets[i] end
 local routeTargets={remaining[1]}
@@ -8173,9 +8174,11 @@ local builtTargets=0
 local buildCurrent=H.root().Position
 local stride=TWEEN_SAMPLE_STEP
 local lookaheadSteps=math.max(1,math.ceil(math.max(1,liveSpeed()*TWEEN_LOOKAHEAD_FACTOR)/math.max(stride,.01)))
-local function extendSurface(stopPoints)
-while builtTargets<#routeTargets and #surface<stopPoints do
+local function extendSurface(stopPoints,maxLegs)
+local made=0
+while builtTargets<#routeTargets and #surface<stopPoints and (not maxLegs or made<maxLegs) do
 builtTargets+=1
+made+=1
 local t=routeTargets[builtTargets]
 local leg=buildLeg(buildCurrent,t,offset,character,replans>0)
 for j=1,#leg do surface[#surface+1]=leg[j] end
@@ -8183,14 +8186,14 @@ marks[builtTargets]=#surface
 buildCurrent=t.Target
 end
 end
-extendSurface(lookaheadSteps+12)
+extendSurface(lookaheadSteps+2,2)
 if #surface==0 then error('No owned game platform beneath tween route',0) end
 local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
-report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-routeClock)
+report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-planClock)
 local nextJumpAt=0
 report.Phase='tween-run'
 report.TweenStallDebug=nil
@@ -8230,7 +8233,7 @@ local frameDt=math.max(.01,math.min(.5,frameNow-lastFrameClock))
 lastFrameClock=frameNow
 local lookFactor=math.max(TWEEN_LOOKAHEAD_FACTOR,frameDt*1.6)
 local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/math.max(stride,.01)))
-extendSurface(cursor+currentLookahead+60)
+extendSurface(cursor+currentLookahead+40,1)
 local nearest=cursor
 local best=math.huge
 local limit=math.min(#surface,cursor+currentLookahead+2)
