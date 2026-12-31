@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-219-drop-air-steer", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-220-no-jump-dwell-stall", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.219"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.220"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7816,16 +7816,17 @@ return false
 end
 local function waitGroundedRecovery(character,hum,timeout)
 local deadline=H.clock()+(timeout or 2)
-local since=nil
 while H.clock()<deadline do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
 if hum.FloorMaterial~=Enum.Material.Air then
-since=since or H.clock()
 local ok,currentState=pcall(function()return hum:GetState()end)
-if since and H.clock()-since>=.12 and(not ok or(currentState~=Enum.HumanoidStateType.Physics
-and currentState~=Enum.HumanoidStateType.Landed and currentState~=Enum.HumanoidStateType.GettingUp))then return true end
-else since=nil end
+if not ok or(currentState~=Enum.HumanoidStateType.Physics
+and currentState~=Enum.HumanoidStateType.Landed
+and currentState~=Enum.HumanoidStateType.GettingUp
+and currentState~=Enum.HumanoidStateType.Jumping
+and currentState~=Enum.HumanoidStateType.Freefall)then return true end
+end
 H.wait()
 end
 return false
