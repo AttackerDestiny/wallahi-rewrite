@@ -150,8 +150,13 @@ local okAll, errAll = pcall(function()
                             local backActive = false
                             local stallDetails = {}
                             local t0 = os.clock()
+                            local lastFpsCap = 0
                             local conn = hb:Connect(function()
                                 local now = os.clock()
+                                if setfpscap and now - lastFpsCap >= 1 then
+                                    pcall(setfpscap, fps)
+                                    lastFpsCap = now
+                                end
                                 local dt = now - lastBeat
                                 lastBeat = now
                                 frames += 1
