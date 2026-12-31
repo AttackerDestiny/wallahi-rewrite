@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.263"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.264"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7271,7 +7271,7 @@ local TWEEN_MIN_SPEED=.1
 local TWEEN_MAX_SPEED=500
 local TWEEN_GLIDER_SPEED=70
 local TWEEN_SAFETY_FACTOR=1
-local TWEEN_SAMPLE_STEP=1.25
+local TWEEN_SAMPLE_STEP=.75
 local TWEEN_LOOKAHEAD_FACTOR=.05
 local activeGliderMode=false
 local activeGliderSpeedMode=false
@@ -7463,7 +7463,7 @@ end
 return true
 end
 local function polylineClear(points,offset,character,indexStep)
-local step=indexStep or 8
+local step=indexStep or 5
 if step<1 then step=1 end
 local last=#points
 if last==0 then return false end
@@ -7609,17 +7609,17 @@ local expansions=0
 local planStarted=os.clock()
 local timedOut=false
 while openCount>0 do
-if os.clock()-planStarted>.02 then break end
+if os.clock()-planStarted>.03 then break end
 local node=heapPop()
 if node and not closed[node.key]then
 closed[node.key]=true
 if node.key==goalKey then found=true;break end
 expansions+=1
-if expansions>200 then break end
+if expansions>300 then break end
 local cur=cellAt(node.ix,node.iz)
 if cur then
 for _,d in ipairs(dirs)do
-if os.clock()-planStarted>.02 then timedOut=true;break end
+if os.clock()-planStarted>.03 then timedOut=true;break end
 local nix=node.ix+d[1]
 local niz=node.iz+d[2]
 local targetEntry=passable(nix,niz)
