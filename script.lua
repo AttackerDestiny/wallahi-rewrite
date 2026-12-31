@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.240"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.241"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7839,6 +7839,23 @@ return false
 end
 local function nativeJumpTakeoff(character,hum,timeout)
 local deadline=H.clock()+(timeout or 2)
+local function tryJumpNow()
+if hum.FloorMaterial==Enum.Material.Air then return false end
+local okState,state=pcall(function()return hum:GetState()end)
+if okState and(state==Enum.HumanoidStateType.Physics or state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.GettingUp or state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall)then return false end
+local startY=H.root().Position.Y
+hum.Jump=true
+local untilTime=H.clock()+.45
+while H.clock()<untilTime do
+check()
+assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
+if hum.FloorMaterial==Enum.Material.Air then return true,startY end
+H.wait()
+end
+return false
+end
+local jumpedNow,startNow=tryJumpNow()
+if jumpedNow then return true,startNow end
 while H.clock()<deadline do
 if waitGroundedRecovery(character,hum,math.min(.75,math.max(.05,deadline-H.clock())))then
 local startY=H.root().Position.Y
