@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-210-ladder-ascent-surface", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-211-cooperative-lane-prefetch", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.210"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.211"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6495,7 +6495,12 @@ end
 return true
 end
 entry.standingNodes=entry.standingNodes or {}
+local yieldPlanAt=0
 local function planYield()
+if state.coopYield and os.clock()>=yieldPlanAt then
+task.wait()
+yieldPlanAt=os.clock()+.006
+end
 end
 local function cachedStanding(k,nodePosition)
 local cached=entry.standingNodes[k]
@@ -6724,6 +6729,11 @@ local atlasGraph
 local function findPath(from,to,useCannon)
 local pathCache=state.pathCache
 if not pathCache then pathCache={};state.pathCache=pathCache end
+local prefetched=state.prefetchedPath
+if prefetched and type(from)=="Vector3" and type(to)=="Vector3" and (prefetched.from-from).Magnitude<=8 and (prefetched.to-to).Magnitude<=1.5 and prefetched.useCannon==(useCannon==true) then
+state.prefetchedPath=nil
+return prefetched.path
+end
 local now=os.clock()
 local flags=nil
 if type(from)=="Vector3" and type(to)=="Vector3" then
@@ -8723,6 +8733,18 @@ end
 local start=getRootPart().Position
 if start.Z>318 and start.Z<348 and start.Y<16 and start.X>=-222 and start.X<=0 and (to-start).Magnitude>55 then
 local exit=Vector3.new(math.max(start.X,-210),4,311)
+state.prefetchedPath=nil
+local prefetchDone=false
+local prefetchCannon=cfg.vars.cannon==true
+state.coopYield=true
+local prefetchWorker=task.spawn(function()
+local ok,path=pcall(findPath,exit,to,prefetchCannon)
+if ok and type(path)=="table" and #path>0 then
+state.prefetchedPath={from=exit,to=to,useCannon=prefetchCannon,path=path}
+end
+prefetchDone=true
+state.coopYield=false
+end)
 local h=getHumanoid()
 h:MoveTo(exit)
 local reached=false
@@ -8730,6 +8752,13 @@ local exitDeadline=os.clock()+4
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
 if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
 RunService.Heartbeat:Wait()
+end
+if not prefetchDone then
+local prefetchDeadline=os.clock()+2
+while not prefetchDone and os.clock()<prefetchDeadline do
+RunService.Heartbeat:Wait()
+end
+if not prefetchDone then pcall(task.cancel,prefetchWorker); state.coopYield=false end
 end
 if not reached or state.stop or not cfg or h.Health<=0 or (getRootPart().Position-exit).Magnitude>5 then
 error("Hive lane exit blocked",0)
