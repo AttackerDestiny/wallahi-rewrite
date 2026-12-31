@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.238"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.239"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8035,6 +8035,8 @@ local dropSign=1
 local dropGroundSince=nil
 local dropHops=0
 local nextDropHopAt=0
+local dropLedgeEdge=nil
+local dropLedgeAt=0
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
@@ -8047,6 +8049,23 @@ local pos=H.root().Position
 local horiz=flatDistance(pos,landing)
 if horiz<=14 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+if pos.Y-landing.Y>6 then
+local edgeNow=dropLedgeEdge
+if not edgeNow or H.clock()-dropLedgeAt>.25 then
+edgeNow=findDropEdge(pos,landing,offset,character)
+dropLedgeEdge=edgeNow
+dropLedgeAt=H.clock()
+end
+if edgeNow then
+local push=Vector3.new(landing.X-edgeNow.point.X,0,landing.Z-edgeNow.point.Z)
+if push.Magnitude>.05 then push=push*(1.2/push.Magnitude) end
+local toEdge=Vector3.new(edgeNow.point.X-pos.X,0,edgeNow.point.Z-pos.Z)
+if toEdge.Magnitude>.05 then hum:Move(toEdge*(1/toEdge.Magnitude),false) end
+hum:MoveTo(edgeNow.point+push)
+H.wait()
+continue
+end
+end
 if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 if horiz>3 then hum:MoveTo(landing) end
 if H.clock()>=nextDropHopAt then
