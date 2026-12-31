@@ -6998,7 +6998,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif blocked and stuck>=.05 and (w.Steps or rise>1.0) and flat(w.Position)>0.3 then
+elseif blocked and stuck>=.05 and w.Steps and rise>0.5 and flat(w.Position)>0.3 then
 needJump=true
 end
 if needJump then
