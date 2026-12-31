@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.235"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.236"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8898,8 +8898,11 @@ if not nativeAtlasWalker or not nativeAtlasTweenWalker then
 local H={
 glide=nativeWalkGlide,clear=nativeClearCorridor,cfg=cfg,find=findPath,handlers=handlers,jump=disableJumpRequests,
 begin=function()
-if getHumanoid().Health<=0 then error("return",0)end
-waitForLanding();state.break1=nil
+local startHum=getHumanoid()
+if startHum.Health<=0 then error("return",0)end
+local startState=type(startHum.GetState)=="function"and startHum:GetState()or nil
+if startHum.FloorMaterial==Enum.Material.Air or startState==Enum.HumanoidStateType.Freefall or startState==Enum.HumanoidStateType.Jumping then waitForLanding() end
+state.break1=nil
 end,
 root=getRootPart,humanoid=getHumanoid,
 character=function()return localPlayer.Character end,
