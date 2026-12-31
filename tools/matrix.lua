@@ -141,6 +141,7 @@ local okAll, errAll = pcall(function()
                             local maxStill = 0
                             local stalls = 0
                             local maxGap = 0
+                            local maxGapAt = ""
                             local gapStalls = 0
                             local maxY = lastPos and lastPos.Y or 0
                             local backMove = 0
@@ -153,7 +154,12 @@ local okAll, errAll = pcall(function()
                                 lastBeat = now
                                 frames += 1
                                 if dt > 0 and dt < 5 then sumDt += dt end
-                                if dt > maxGap then maxGap = dt end
+                                local gapPos = rootPos()
+                                if dt > maxGap then
+                                    maxGap = dt
+                                    local rp0 = _G.AtlasWalkReport
+                                    maxGapAt = string.format("@(%.1f,%.1f,%.1f)ph=%s", gapPos and gapPos.X or 0, gapPos and gapPos.Y or 0, gapPos and gapPos.Z or 0, tostring(type(rp0) == "table" and rp0.Phase))
+                                end
                                 if dt > 0.25 then
                                     gapStalls += 1
                                     if #stallDetails < 12 then
@@ -254,10 +260,10 @@ local okAll, errAll = pcall(function()
                             local avgFPS = sumDt > 0 and frames / sumDt or 0
                             local endDist = p and (p - finishPos).Magnitude or -1
                             local ok = (not timedOut) and result[1] == true
-                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d maxGap=%.3f gapStalls=%d backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f enter=%s find=%s plan=%s %s",
+                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d maxGap=%.3f gapStalls=%d maxGapAt=%s backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f enter=%s find=%s plan=%s %s",
                                 caseIndex, tag, routeName, dir, mode, fps, tostring(ok),
                                 tostring(timedOut and "TIMEOUT" or result[2]), elapsed, maxStill, stalls,
-                                maxGap, gapStalls, backMove, backEvents, avgFPS, method, tostring(expectedOk), endDist,
+                                maxGap, gapStalls, maxGapAt, backMove, backEvents, avgFPS, method, tostring(expectedOk), endDist,
                                 p and p.Y or -1, maxY, prepTime, tostring(rep and rep.EnterSeconds), tostring(rep and rep.FindSeconds), tostring(rep and rep.TweenPlanSeconds), table.concat(stallDetails, " ")))
                         end
                         doneCases += 1
