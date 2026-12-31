@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.233"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.234"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7266,6 +7266,7 @@ local TWEEN_LOOKAHEAD_FACTOR=.05
 local activeGliderMode=false
 local activeGliderSpeedMode=false
 local activeLiftOnly=false
+local gliderCornerScale=1
 local TWEEN_FLOOR_CACHE_LIMIT=12000
 local TWEEN_CORRIDOR_CACHE_LIMIT=128
 local TWEEN_SLAB_BRIDGE=2.5
@@ -7306,7 +7307,7 @@ local function liveSpeed()
 if activeGliderSpeedMode then
 local okG,humG=pcall(H.humanoid)
 if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
-return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+return math.clamp(TWEEN_GLIDER_SPEED*gliderCornerScale,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
@@ -8368,6 +8369,7 @@ if #surface==0 then error('No owned game platform beneath tween route',0) end
 local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
+gliderCornerScale=1
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
 report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-planClock)
@@ -8410,7 +8412,7 @@ local frameDt=math.max(.01,math.min(.5,frameNow-lastFrameClock))
 lastFrameClock=frameNow
 local lookFactor=math.max(TWEEN_LOOKAHEAD_FACTOR,frameDt*1.6)
 local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/math.max(stride,.01)))
-extendSurface(cursor+currentLookahead+40,1)
+extendSurface(cursor+currentLookahead*2+40,1)
 local nearest=cursor
 local best=math.huge
 local limit=math.min(#surface,cursor+currentLookahead+2)
@@ -8419,6 +8421,25 @@ local d=flatDistance(root,surface[j])+math.abs(root.Y-surface[j].Y)*.25
 if d<best then best=d;nearest=j end
 end
 cursor=nearest
+if activeGliderSpeedMode then
+local lookAhead=math.max(2,currentLookahead)
+local idxA=math.min(#surface,cursor+lookAhead)
+local idxB=math.min(#surface,cursor+lookAhead*2)
+local pA=surface[idxA]
+local pB=surface[idxB]
+if pA and pB then
+local v1=Vector3.new(pA.X-root.X,0,pA.Z-root.Z)
+local v2=Vector3.new(pB.X-pA.X,0,pB.Z-pA.Z)
+if v1.Magnitude>.3 and v2.Magnitude>.3 then
+local cosA=v1:Dot(v2)/(v1.Magnitude*v2.Magnitude)
+gliderCornerScale=math.clamp((cosA-0.65)/0.33,0.3,1)
+else
+gliderCornerScale=1
+end
+else
+gliderCornerScale=1
+end
+end
 while reached<#routeTargets do
 local ni=reached+1
 local markIndex=marks and marks[ni]
@@ -8486,6 +8507,7 @@ end
 H.wait()
 end
 stopTween()
+gliderCornerScale=1
 if ok then
 if shortcutUsed then return end
 targetIndex=targetIndex+#routeTargets
