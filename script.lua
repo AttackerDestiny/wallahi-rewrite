@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.250"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.251"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8352,6 +8352,15 @@ end
 continue
 end
 dropSkip[firstTarget]=true
+end
+end
+if firstTarget then
+local preRoot=H.root().Position
+local preMove=Vector3.new(firstTarget.Target.X-preRoot.X,0,firstTarget.Target.Z-preRoot.Z)
+if preMove.Magnitude>.1 then
+local preHum=H.humanoid()
+preHum:Move(preMove*(1/preMove.Magnitude),false)
+preHum:MoveTo(firstTarget.Target)
 end
 end
 local planClock=H.clock()
