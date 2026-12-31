@@ -728,6 +728,21 @@ honeyLast = localPlayer.CoreStats.Honey.Value,
 beesmas = workspace.Toys:FindFirstChild("Beesmas Tree") ~= nil,
 start = os.clock(),
 }
+local previousStates=getgenv().WallahiLiveStates
+local duplicateCount=0
+if type(previousStates)=="table" then
+for _,old in pairs(previousStates)do
+if type(old)=="table" then
+duplicateCount+=1
+old.stop=true
+old.break1=true
+old.coopYield=false
+end
+end
+end
+state.instanceId=tostring(os.clock())..":"..tostring(math.random(1,1000000000))
+state.duplicates=duplicateCount
+getgenv().WallahiLiveStates={[state.instanceId]=state}
 local function wallahiMainLoopWanted()
 if state.debugCrabForce then return true end
 if not cfg then return false end
@@ -1306,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-214-prefetch-match-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-215-singleton-instance-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.214"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.215"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8757,7 +8772,7 @@ state.prefetchedPath=nil
 local prefetchDone=false
 local prefetchCannon=cfg.vars.cannon==true
 state.coopYield=true
-state.prefetchDebug={At=os.clock(),Done=false}
+state.prefetchDebug={At=os.clock(),Done=false,Instance=state.instanceId,Duplicates=state.duplicates}
 local prefetchWorker=task.spawn(function()
 local ok,path=pcall(findPath,exit,to,prefetchCannon)
 state.prefetchDebug.Ok=ok
