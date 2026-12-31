@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.253"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.254"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8358,9 +8358,18 @@ if firstTarget then
 local preRoot=H.root().Position
 local preMove=Vector3.new(firstTarget.Target.X-preRoot.X,0,firstTarget.Target.Z-preRoot.Z)
 if preMove.Magnitude>.1 then
+local preDir=preMove*(1/preMove.Magnitude)
+local preSafe=true
+for _,d in ipairs({1.2,2.4,3.6})do
+if d>preMove.Magnitude then break end
+local fy=floorSampleAt(preRoot.X+preDir.X*d,preRoot.Z+preDir.Z*d,preRoot.Y,offset,character)
+if not fy or preRoot.Y-fy>2.5 then preSafe=false;break end
+end
+if preSafe then
 local preHum=H.humanoid()
-preHum:Move(preMove*(1/preMove.Magnitude),false)
+preHum:Move(preDir,false)
 preHum:MoveTo(firstTarget.Target)
+end
 end
 end
 local planClock=H.clock()
