@@ -7251,7 +7251,11 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) then h:MoveTo(aim);commanded=now end
+if not directed and i==#path and grounded and flat(aim)<=4 and flat(aim)>0.05 and not (grounded and h.Jump==true) then
+local fdir=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
+local fmag=math.clamp(flat(aim)/2.5,0.35,1)
+h:Move(fdir*(fmag/math.max(fdir.Magnitude,0.01)),false)
+elseif not directed and not (grounded and h.Jump==true) then h:MoveTo(aim);commanded=now end
 end
 finishGlide();desired=nil
 end
