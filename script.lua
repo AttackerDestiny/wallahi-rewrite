@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.254"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.255"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7271,7 +7271,7 @@ local TWEEN_MIN_SPEED=.1
 local TWEEN_MAX_SPEED=500
 local TWEEN_GLIDER_SPEED=70
 local TWEEN_SAFETY_FACTOR=1
-local TWEEN_SAMPLE_STEP=.5
+local TWEEN_SAMPLE_STEP=.75
 local TWEEN_LOOKAHEAD_FACTOR=.05
 local activeGliderMode=false
 local activeGliderSpeedMode=false
@@ -7463,7 +7463,7 @@ end
 return true
 end
 local function polylineClear(points,offset,character,indexStep)
-local step=indexStep or 3
+local step=indexStep or 5
 if step<1 then step=1 end
 local last=#points
 if last==0 then return false end
