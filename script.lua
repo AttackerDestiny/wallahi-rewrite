@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-221-jump-moving-takeoff", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-222-landing-no-recovery-wait", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.221"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.222"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8032,7 +8032,8 @@ assert(H.character()==character and hum.Health>0,'Character changed during Tween
 assert(H.clock()<fallDeadline,'Tween Path drop did not land')
 if hum.FloorMaterial~=Enum.Material.Air then
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
-if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed then break end
+if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) break end
+if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then break end
 dropGroundSince=dropGroundSince or H.clock()
 if H.clock()-dropGroundSince>=.25 then
 pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
@@ -8231,7 +8232,8 @@ check();assert(H.clock()<airDeadline,'Tween Path airborne state did not land')
 local grounded=humNow.FloorMaterial~=Enum.Material.Air
 local state=type(humNow.GetState)=='function'and humNow:GetState()or nil
 if grounded then
-if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed then break end
+if state==Enum.HumanoidStateType.Landed then pcall(function() humNow:ChangeState(Enum.HumanoidStateType.Running) end) break end
+if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then break end
 groundSince=groundSince or H.clock()
 if H.clock()-groundSince>=.25 then
 pcall(function() humNow:ChangeState(Enum.HumanoidStateType.Running) end)
