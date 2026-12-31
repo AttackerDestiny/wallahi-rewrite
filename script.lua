@@ -6938,17 +6938,6 @@ for i,w in ipairs(path)do
 if i<skip then continue end
 check();assert(H.character()==character,'Character changed during walking');assert(H.clock()-started<180,'Walking route timed out')
 local kind=w.Label or''
-if kind==''and not w.Steps and H.glide and H.clear then
-local far=i;local origin=H.root().Position;local direction=w.Position-origin;direction=Vector3.new(direction.X,0,direction.Z)
-for n=i+1,math.min(#path,i+10)do
-local v=path[n];if v.Steps or(v.Label~=nil and v.Label~='')or math.abs(v.Position.Y-w.Position.Y)>2 then break end
-local d=v.Position-origin;d=Vector3.new(d.X,0,d.Z)
-if direction.Magnitude>4 and d.Magnitude>0 and direction:Dot(d)/(direction.Magnitude*d.Magnitude)<.98 then break end
-if H.clear(origin,v.Position)then far=n end
-end
-local v=path[far];glide=H.glide(v.Position,report,current)
-if glide then report.GlideWaypoints=(report.GlideWaypoints or 0)+far-i;skip=far+1;w=v end
-end
 kind=w.Label or'';H.gate(H.root().Position,w.Position,kind)
 report.Waypoint=i;report.Shortcut=kind;report.WaypointTarget=tostring(w.Position)
 if kind~=''and kind~='Jump'and kind~='Jump1'and kind~='Night'then
@@ -7902,6 +7891,7 @@ current=t.Target
 end
 return points,marks
 end
+local tweenClimbLeg
 local function tweenRoute(targets,character,allowShortcut)
 local offset=measureRootOffset()
 for _,t in ipairs(targets)do t.Target=surfacePoint(t.Position,offset) end
@@ -8205,7 +8195,7 @@ report.JumpMaxY=maxY
 hum:Move(Vector3.zero,false)
 stopTween()
 end
-local function tweenClimbLeg(targetPoint,character)
+tweenClimbLeg=function(targetPoint,character)
 local start=H.root().Position
 local raw=ladderClimbLeg(start,targetPoint)
 local points={}
