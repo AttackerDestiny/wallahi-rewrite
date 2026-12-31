@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-201-autoquest-field-lock", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-202-autoquest-lock-persist", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.201"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.202"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -29159,7 +29159,6 @@ claimCooldown[name] = os.clock() + 20
 end
 end
 v129 = function(options)
-state.autoQuestField=nil
 local popStarAura = cfg.autofarm.autopopstar and (buffs["Pop Star Aura"] or buffs["Tidal Surge"]) or cfg.autofarm.autoscorchingstar and buffs["Scorching Star Aura"] or cfg.autofarm.autogummystar and buffs["Gummy Star Aura"]
 if not popStarAura and cfg.autoquest.claim2 then
 for k in pairs(cfg.autoquest.claim2) do
@@ -30501,6 +30500,7 @@ end
 end
 end
 end
+state.autoQuestField=nil
 local rbc
 rbc = {
 all = {
@@ -32921,7 +32921,7 @@ state.nextAutoQuestAt=aqNow+(not cfg.misc.follow or cfg.misc.follow=="None"and 1
 v129(options)
 end
 end
-if state.autoQuestField and currentFieldName~=state.autoQuestField then
+if cfg.autoquest.enabled and state.autoQuestField and currentFieldName~=state.autoQuestField then
 setField(state.autoQuestField)
 end
 if currentFieldName == "Stump Field" then
