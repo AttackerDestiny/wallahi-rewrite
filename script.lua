@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.294"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.295"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8775,7 +8775,9 @@ end
 stopTween()
 end
 local function pepperClimbWaypoints(root,target,offset,character)
-if math.abs(target.X+384)>8 or math.abs(target.Z-481)>8 or math.abs(target.Y-95)>8 then return nil end
+local dbg={tx=target.X,ty=target.Y,tz=target.Z,root=tostring(root),off=tostring(offset),cells={}}
+_G.WallahiPepperDebug=dbg
+if math.abs(target.X+384)>8 or math.abs(target.Z-481)>8 or math.abs(target.Y-95)>8 then dbg.reject='bounds';return nil end
 local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=character and{character}or{};params.RespectCanCollide=true
 local function floorAt(x,z)
 local hit=workspace:Raycast(Vector3.new(x,140,z),Vector3.new(0,-90,0),params)
@@ -8793,6 +8795,7 @@ local shelfRoot=sy+offset-TWEEN_GROUND_BIAS
 local plateauRoot=py+offset-TWEEN_GROUND_BIAS
 local rise1=shelfRoot-root.Y
 local rise2=plateauRoot-shelfRoot
+dbg.cells[#dbg.cells+1]=string.format("dx%d dz%d sy%.1f py%.1f r1%.1f r2%.1f",dx,dz,sy,py,rise1,rise2)
 if rise1>=4 and rise1<=17 and rise2>=2 and rise2<=18 and math.abs(plateauRoot-target.Y)<=6 then
 local score=math.abs(dx-12)*10+math.abs(dz+15)
 if score<bestScore then bestScore=score;best={sx,sy,sz,px,py,pz} end
