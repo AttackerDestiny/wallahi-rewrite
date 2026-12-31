@@ -6592,6 +6592,10 @@ end
 local point=nodePositions[parent]
 if math.abs(point.X-108)<.1 and math.abs(point.Y-31)<.1 and math.abs(point.Z-189)<.1 then
 table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=true})
+local topPoint=standingNode(Vector3.new(104,34,180))
+if (standingNode(nodePositions[cameFromEntry.parent])-topPoint).Magnitude>2 then
+table.insert(pathPoints,1,{Position=topPoint,Label="",Steps=true})
+end
 end
 parent = cameFromEntry.parent
 end
@@ -6924,7 +6928,6 @@ while true do
 attempts+=1
 local attemptOk,attemptErr=pcall(function()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
-if(type(path)~='table'or #path==0)and H.fallback then path=H.fallback(H.root().Position,target)end
 assert(type(path)=='table'and #path>0,'No accessible Atlas walking route')
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
@@ -6965,46 +6968,13 @@ report.ShortcutLandingConfirmed=true
 continue
 end
 local h=H.humanoid();local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
-if kind=='Jump'or kind=='Jump1'or kind=='Night'then
-local untilTime=H.clock()+8
-local airSince=H.clock()
-while h.FloorMaterial==Enum.Material.Air do
-check()
-if H.clock()-airSince>=.6 then
-pcall(function() h:ChangeState(Enum.HumanoidStateType.GettingUp) end)
-pcall(function() h:Move(Vector3.zero,false) end)
-airSince=H.clock()
-end
-assert(H.clock()<untilTime,'Jump landing not confirmed')
-H.wait()
-end
-if flat(w.Position)>4 or H.root().Position.Y<w.Position.Y-2 then
-local d=w.Position-H.root().Position;d=Vector3.new(d.X,0,d.Z)
-if d.Magnitude>.1 then h:Move(d*(1/d.Magnitude),false)end
-h:MoveTo(w.Position)
-local settled=H.clock()
-while H.clock()-settled<.15 do
-check();H.wait()
-if h.FloorMaterial==Enum.Material.Air then settled=H.clock()end
-assert(H.clock()<untilTime,'Jump ground recovery not confirmed')
-end
-report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY
-local takeoffUntil=H.clock()+2
-local nextJumpTry=0
-while h.FloorMaterial~=Enum.Material.Air do
-check()
-if H.clock()>=nextJumpTry then nextJumpTry=H.clock()+.15;H.jump();report.JumpIssued=(report.JumpIssued or 0)+1 end
-assert(H.clock()<takeoffUntil,'Native jump takeoff not observed')
-H.wait()
-end
-report.JumpTakeoffs=(report.JumpTakeoffs or 0)+1
-end
-end
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
+local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'
+if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY end
 local function arrived()
-if kind=='Night'or kind=='Jump'or kind=='Jump1'then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
+if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
 if w.Steps then return (H.root().Position-w.Position).Magnitude<=2 end
 if flat(w.Position)>5 then return false end
 local nextPoint=path[math.max(i+1,skip)]
@@ -7013,10 +6983,7 @@ return true
 end
 while not arrived()do
 local direction=w.Position-H.root().Position;direction=Vector3.new(direction.X,0,direction.Z)
-local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'
-local wasAir=h.FloorMaterial==Enum.Material.Air
-if directed and wasAir then report.JumpMaxY=math.max(report.JumpMaxY or H.root().Position.Y,H.root().Position.Y)end
-if (directed and wasAir) or glide then h:MoveTo(w.Position) end
+if directed then h:MoveTo(w.Position) end
 H.wait();check();assert(H.character()==character and h.Health>0,'Character changed during walking')
 local now=H.clock()
 local gap=now-last
@@ -7029,18 +6996,31 @@ report.FrameInterval=(report.FrameInterval or 1/30)*.8+math.min(gap,1)*.2
 assert(now-begin<limit and now-started<180,'Walking waypoint timed out')
 if glide and glide.tick()then stuck=0;stationarySamples=0;previous=H.root().Position;last=now;commanded=now end
 local position=H.root().Position
-if h.FloorMaterial==Enum.Material.Air then groundedAt=now end
-if(position-previous).Magnitude<.1 and h.FloorMaterial~=Enum.Material.Air and not h.Jump then stuck+=math.min(now-last,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
-if directed and h.FloorMaterial~=Enum.Material.Air and now>=nextHopAt and now-groundedAt>=.12 then
-if position.Y<w.Position.Y-1.5 or(flat(w.Position)>2.5 and stuck>=.12)then
-nextHopAt=now+.3;groundedAt=now
-local d=w.Position-position;d=Vector3.new(d.X,0,d.Z)
-if d.Magnitude>.1 then h:Move(d*(1/d.Magnitude),false)end
+local grounded=h.FloorMaterial~=Enum.Material.Air
+if grounded then groundedAt=now end
+if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
+local stepDelta=position-previous
+local stepFlat=Vector3.new(stepDelta.X,0,stepDelta.Z).Magnitude
+local frameDt=math.max(now-last,.001)
+local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
+if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
+local rise=w.Position.Y-position.Y
+if grounded and not h.Jump and now>=nextHopAt then
+local needJump=false
+if directed then
+if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
+elseif blocked and (w.Steps or rise>1.0) and flat(w.Position)>0.3 then
+needJump=true
+end
+if needJump then
+nextHopAt=now+.2
+if direction.Magnitude>.05 then h:Move(direction*(1/direction.Magnitude),false)end
 h:MoveTo(w.Position);commanded=now
-H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;report.JumpRetries=(report.JumpRetries or 0)+1
+H.jump();report.JumpIssued=(report.JumpIssued or 0)+1
+if directed then report.JumpRetries=(report.JumpRetries or 0)+1 end
 end
 end
-if not directed and h.FloorMaterial~=Enum.Material.Air and stuck>=.12 and flat(w.Position)<=2.75 and math.abs(position.Y-w.Position.Y)<=3 then
+if not directed and grounded and stuck>=.08 and flat(w.Position)<=2.75 and math.abs(position.Y-w.Position.Y)<=3 then
 break
 end
 if stuck>math.clamp(40/math.max(h.WalkSpeed,1),1.5,2.5) and stationarySamples>=3 then
@@ -7049,16 +7029,9 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if directed and wasAir and h.FloorMaterial~=Enum.Material.Air then h:MoveTo(w.Position);commanded=now
-elseif not(directed and h.FloorMaterial==Enum.Material.Air)and now-commanded>=2 then h:MoveTo(w.Position);commanded=now end
+if not directed and not (grounded and h.Jump==true) and now-commanded>=2 then h:MoveTo(w.Position);commanded=now end
 end
 finishGlide();desired=nil
-if kind=='Night'or kind=='Jump'or kind=='Jump1'then
-local settleUntil=H.clock()+1
-while type(h.GetState)=='function'and h:GetState()==Enum.HumanoidStateType.Landed do
-check();assert(H.clock()<settleUntil,'Native landing recovery not confirmed');H.wait()
-end
-end
 end
 H.humanoid():Move(Vector3.zero,false)
 local landingUntil=H.clock()+5
@@ -7981,6 +7954,13 @@ end
 end
 local firstTarget=targets[targetIndex]
 local currentRoot=H.root().Position
+if firstTarget and crossesLadderClimb(currentRoot,firstTarget.Target)then
+tweenClimbLeg(firstTarget.Target,character)
+report.Waypoint=firstTarget.Index or report.Waypoint
+report.WaypointTarget=tostring(firstTarget.Position)
+targetIndex+=1
+continue
+end
 if firstTarget and not dropSkip[firstTarget] and legHasDrop(currentRoot,firstTarget.Target,offset,character)then
 if(firstTarget.DropTries or 0)>=2 then dropSkip[firstTarget]=true
 else
@@ -8003,6 +7983,7 @@ for i=2,#remaining do
 local previousTarget=remaining[i-1]
 local nextTarget=remaining[i]
 if legHasDrop(previousTarget.Target,nextTarget.Target,offset,character)then break end
+if crossesLadderClimb(previousTarget.Target,nextTarget.Target)then break end
 routeTargets[#routeTargets+1]=nextTarget
 end
 local shortcutUsed=false
@@ -8224,10 +8205,64 @@ report.JumpMaxY=maxY
 hum:Move(Vector3.zero,false)
 stopTween()
 end
+local function tweenClimbLeg(targetPoint,character)
+local start=H.root().Position
+local raw=ladderClimbLeg(start,targetPoint)
+local points={}
+for _,p in ipairs(raw)do
+if #points==0 or (p-points[#points]).Magnitude>=.25 then points[#points+1]=p end
+end
+if #points==0 or (points[#points]-targetPoint).Magnitude>.25 then points[#points+1]=targetPoint end
+startTween(points[1]or targetPoint,true)
+report.ClimbSegments=(report.ClimbSegments or 0)+1
+local cursor=1
+local lastPos=start
+local lastProgress=H.clock()
+local nextJumpAt=0
+local deadline=H.clock()+20
+while true do
+check()
+assert(H.character()==character and H.humanoid().Health>0,'Character changed during Tween Path climb')
+local root=H.root().Position
+local grounded=H.humanoid().FloorMaterial~=Enum.Material.Air
+if grounded and flatDistance(root,targetPoint)<=2.5 and math.abs(root.Y-targetPoint.Y)<=3 then break end
+assert(H.clock()<deadline,'Tween ladder climb timed out')
+local best=cursor
+local bestD=math.huge
+local limit=math.min(#points,cursor+8)
+for j=cursor,limit do
+local p=points[j]
+local d=flatDistance(root,p)+math.abs(root.Y-p.Y)
+if d<bestD then bestD=d;best=j end
+end
+cursor=best
+local desired=points[math.min(#points,cursor+3)]
+if active and active.align then active.align.Position=desired end
+local move=Vector3.new(desired.X-root.X,0,desired.Z-root.Z)
+if active then
+if move.Magnitude>.05 then
+local unit=move*(1/move.Magnitude)
+active.moveDir=unit
+if active.orient and active.orient.Parent then active.orient.CFrame=CFrame.lookAt(root,root+unit) end
+else active.moveDir=Vector3.zero end
+end
+if (root-lastPos).Magnitude>=.04 then lastPos=root;lastProgress=H.clock() end
+local still=H.clock()-lastProgress
+if still>=.08 and grounded and H.clock()>=nextJumpAt then
+local dir=Vector3.new(desired.X-root.X,0,desired.Z-root.Z)
+if dir.Magnitude>.05 then H.humanoid():Move(dir*(1/dir.Magnitude),false) end
+H.humanoid().Jump=true
+report.ClimbJumps=(report.ClimbJumps or 0)+1
+nextJumpAt=H.clock()+.22
+end
+if still>=4 then error('Tween ladder climb blocked') end
+H.wait()
+end
+stopTween()
+end
 local function run()
 claim();H.begin();check()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
-if(type(path)~='table'or #path==0)and H.fallback then path=H.fallback(H.root().Position,target)end
 assert(type(path)=='table'and #path>0,'No accessible Atlas tween route')
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
@@ -8410,7 +8445,7 @@ end})
 end
 if not nativeAtlasWalker or not nativeAtlasTweenWalker then
 local H={
-glide=nativeWalkGlide,clear=nativeClearCorridor,cfg=cfg,find=findPath,handlers=handlers,jump=disableJumpRequests,fallback=function(from,to)return nativeAtlasNavmesh(from,to)end,
+glide=nativeWalkGlide,clear=nativeClearCorridor,cfg=cfg,find=findPath,handlers=handlers,jump=disableJumpRequests,
 begin=function()
 if getHumanoid().Health<=0 then error("return",0)end
 waitForLanding();state.break1=nil
@@ -8473,10 +8508,6 @@ end
 local walker=isTweenMode and nativeAtlasTweenWalker or nativeAtlasWalker
 do local h=getHumanoid(); if h and not h.AutoRotate then h.AutoRotate=true end end
 local ok,why=pcall(walker,to,stepLabel)
-if not ok and isTweenMode and type(why)=="string" and why~="return" and why~="Walk superseded" and why~="No accessible Atlas tween route" and not string.find(why,"Access blocked",1,true) and not string.find(why,"Character changed",1,true) then
-local fallbackOk,fallbackWhy=pcall(nativeAtlasWalker,to,stepLabel)
-if fallbackOk then ok=true;why=nil else why=fallbackWhy end
-end
 if not ok then
 if why=="Walk superseded"then error("return",0)end
 local report=_G.AtlasWalkReport
