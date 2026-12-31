@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.236"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.237"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8085,7 +8085,7 @@ report.Drops=(report.Drops or 0)+1
 report.DropFall={StartY=fallFrom,EndY=H.root().Position.Y,Seconds=fallStart and(H.clock()-fallStart)or 0}
 end
 local finalPos=H.root().Position
-local landed=leftGround and flatDistance(finalPos,landing)<=8 and math.abs(finalPos.Y-landing.Y)<=6
+local landed=leftGround and flatDistance(finalPos,landing)<=14 and math.abs(finalPos.Y-landing.Y)<=6
 if leftGround and not landed then report.DropMiss={EndPos=tostring(finalPos),Landing=tostring(landing)} end
 return landed
 end
