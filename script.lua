@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.245"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.246"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7171,7 +7171,7 @@ local rootWalk=H.root().Position
 local direction=w.Position-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
 local dMag=direction.Magnitude
-if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3 and math.abs(w.Position.Y-rootWalk.Y)<=4.5 then
+if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and w.Position.Y<=rootWalk.Y+4.5 then
 local step=math.max(h.WalkSpeed or 16,8)*math.min(report.FrameInterval or .033,.15)
 local mag=math.clamp((dMag*.85)/math.max(step,.05),.10,1)
 h:Move(direction*(mag/dMag),false)
