@@ -7177,7 +7177,9 @@ local rootWalk=H.root().Position
 local direction=w.Position-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
 local dMag=direction.Magnitude
-if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and w.Position.Y<=rootWalk.Y+4.5 then
+if h.FloorMaterial==Enum.Material.Air and w.Position.Y>rootWalk.Y+6 then
+h:Move(Vector3.zero,false)
+elseif dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and w.Position.Y<=rootWalk.Y+4.5 then
 local step=math.max(h.WalkSpeed or 16,8)*math.min(report.FrameInterval or .033,.15)
 local mag=math.clamp((dMag*.85)/math.max(step,.05),.22,1)
 h:Move(direction*(mag/dMag),false)
@@ -7233,7 +7235,9 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) then h:MoveTo(w.Position);commanded=now end
+if not directed and not (grounded and h.Jump==true) then
+if not grounded and w.Position.Y>H.root().Position.Y+6 then h:Move(Vector3.zero,false) else h:MoveTo(w.Position);commanded=now end
+end
 end
 finishGlide();desired=nil
 end
