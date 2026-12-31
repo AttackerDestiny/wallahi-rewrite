@@ -12,7 +12,7 @@ env.WallahiLoaderActive=true
 local ok,why=pcall(function()
     local compiler=loadstring or load
     assert(type(compiler)=="function","Executor does not expose a Luau compiler")
-    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@TEMPSCRIPT/script.lua?t="..tostring(os.time()),true)
+    local source=game:HttpGet("https://cdn.jsdelivr.net/gh/AttackerDestiny/wallahi-rewrite@d069c333be44e400b63a9c8f4827b8571e714893/script.lua?t="..tostring(os.time()),true)
     assert(type(source)=="string"and #source>1000,"Downloaded source is empty")
     record.State="compiling"
     local chunk=assert(compiler(source))
