@@ -1257,7 +1257,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-166-planter-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-167-path-debug-exit-wait", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1744,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.166"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.167"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6473,6 +6473,7 @@ if c.d<huge2 then huge2=c.d;goalNode=k end
 end
 end
 if not startNode or not goalNode then
+_G.WallahiPathDebug={State="no-endpoint",From=tostring(from),To=tostring(to),Start=startNode,Goal=goalNode,StartCandidates=#startCandidates,GoalCandidates=#goalCandidates}
 return
 end
 local magnitude = (to - from).Magnitude
@@ -6551,7 +6552,11 @@ end
 end
 end
 end
-if not bestGoal then return end
+if not bestGoal then
+_G.WallahiPathDebug={State="no-goal",From=tostring(from),To=tostring(to),Start=startNode,Goal=goalNode,Expansions=expansions}
+return
+end
+_G.WallahiPathDebug={State="ok",From=tostring(from),To=tostring(to),Start=startNode,Goal=goalNode,Best=bestGoal,Expansions=expansions}
 local finalDestination=regionGoals[bestGoal]or destination
 local pathPoints = {Destination=finalDestination}
 local parent = bestGoal
@@ -8360,7 +8365,12 @@ if start.Z>318 and start.Z<348 and start.Y<16 and start.X>=-222 and start.X<=0 a
 local exit=Vector3.new(math.max(start.X,-210),4,311)
 local h=getHumanoid()
 h:MoveTo(exit)
-local reached=h.MoveToFinished:Wait()
+local reached=false
+local exitDeadline=os.clock()+4
+while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
+if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
+RunService.Heartbeat:Wait()
+end
 if not reached or state.stop or not cfg or h.Health<=0 or (getRootPart().Position-exit).Magnitude>5 then
 error("Hive lane exit blocked",0)
 end
