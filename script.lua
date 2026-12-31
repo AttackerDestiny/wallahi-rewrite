@@ -7179,7 +7179,7 @@ end
 while not arrived()do
 local rootWalk=H.root().Position
 local groundedNow=h.FloorMaterial~=Enum.Material.Air
-if not directed and not earlyNext and nextW and(flat(earlyTarget)>=8 and flat(earlyTarget)<=14.5)and nextW.Position.Y-w.Position.Y>8 and nextW.Position.Y-rootWalk.Y>8 and(not h.Jump)then
+if not directed and not earlyNext and nextW and(flat(earlyTarget)>=8 and flat(earlyTarget)<=13.2)and nextW.Position.Y-w.Position.Y>8 and nextW.Position.Y-rootWalk.Y>8 and(not h.Jump)then
 if nextKind==''or nextKind=='Jump'or nextKind=='Jump1'then
 earlyNext=true
 report.EarlyNextJump=true
@@ -7192,9 +7192,9 @@ h:MoveTo(earlyTarget)
 elseif directed then
 local direction=w.Position-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 local dMag=direction.Magnitude
-if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.2 and w.Position.Y<=rootWalk.Y+4.5 then
+if dMag>.05 and h.FloorMaterial==Enum.Material.Air and dMag<=3.8 and w.Position.Y<=rootWalk.Y+4.5 then
 local step=math.max(h.WalkSpeed or 16,8)*math.min(report.FrameInterval or .033,.15)
-local mag=math.clamp((dMag*.85)/math.max(step,.05),.22,1)
+local mag=math.clamp((dMag*.8)/math.max(step,.05),.05,1)
 h:Move(direction*(mag/dMag),false)
 else
 h:MoveTo(w.Position)
