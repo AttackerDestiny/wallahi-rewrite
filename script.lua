@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.285"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8771,6 +8771,50 @@ H.wait()
 end
 stopTween()
 end
+local function findClimbRoute(root,target,offset,character)
+local targetLanding=surfacePoint(target,offset)
+local maxYO=math.max(root.Y,target.Y)+30
+local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=character and{character}or{};params.RespectCanCollide=true
+local cells={}
+local minX,maxX=math.min(root.X,target.X)-24,math.max(root.X,target.X)+24
+local minZ,maxZ=math.min(root.Z,target.Z)-24,math.max(root.Z,target.Z)+24
+for x=minX,maxX,2 do
+for z=minZ,maxZ,2 do
+local hit=workspace:Raycast(Vector3.new(x,maxYO,z),Vector3.new(0,-90,0),params)
+if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then
+cells[#cells+1]={x=x,z=z,y=hit.Position.Y}
+end
+end
+end
+local shelf,bestShelf=nil,math.huge
+for _,c in ipairs(cells)do
+local candRoot=c.y+offset-TWEEN_GROUND_BIAS
+local rise=candRoot-root.Y
+local targetRise=targetLanding.Y-candRoot
+local dRoot=flatDistance(Vector3.new(root.X,0,root.Z),Vector3.new(c.x,0,c.z))
+local dTarget=flatDistance(Vector3.new(c.x,0,c.z),Vector3.new(target.X,0,target.Z))
+if rise>=4 and rise<=17 and targetRise>=2 and targetRise<=17 and dRoot>=4 and dRoot<=24 and dTarget>=5 and dTarget<=26 then
+local score=dRoot+dTarget*.2
+if score<bestShelf then bestShelf=score;shelf=c end
+end
+end
+if not shelf then return nil end
+local shelfRoot=shelf.y+offset-TWEEN_GROUND_BIAS
+local plateau,bestPlateau=nil,math.huge
+for _,c in ipairs(cells)do
+local candRoot=c.y+offset-TWEEN_GROUND_BIAS
+local targetDiff=math.abs(candRoot-targetLanding.Y)
+local rise=candRoot-shelfRoot
+local dShelf=flatDistance(Vector3.new(c.x,0,c.z),Vector3.new(shelf.x,0,shelf.z))
+local dTarget=flatDistance(Vector3.new(c.x,0,c.z),Vector3.new(target.X,0,target.Z))
+if targetDiff<=2.5 and rise>=2 and rise<=17 and dShelf>=1.5 and dShelf<=22 then
+local score=dShelf+dTarget*.1
+if score<bestPlateau then bestPlateau=score;plateau=c end
+end
+end
+if not plateau then return nil end
+return Vector3.new(shelf.x,shelf.y,shelf.z),Vector3.new(plateau.x,plateau.y,plateau.z)
+end
 local function run()
 report.TweenPlanSeconds=nil
 local enterAt=H.clock()
@@ -8849,9 +8893,28 @@ i+=1
 elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
+local handled=false
+if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>22 then
+local okFind,shelf,plateau=pcall(findClimbRoute,H.root().Position,w.Position,measureRootOffset(),character)
+if okFind and shelf and plateau then
+local okClimb=pcall(function()
+tweenJump(shelf,character,jumpPoint)
+tweenJump(plateau,character,shelf)
+tweenJump(w.Position,character,plateau)
+end)
+if okClimb then
+report.ClimbSteps=(report.ClimbSteps or 0)+1
+report.Jumps=(report.Jumps or 0)+1
+i+=1
+handled=true
+end
+end
+end
+if not handled then
 tweenJump(w.Position,character,jumpPoint)
 report.Jumps=(report.Jumps or 0)+1
 i+=1
+end
 else
 local group={}
 while i<=#path do
