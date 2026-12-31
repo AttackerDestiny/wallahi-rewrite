@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.270"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.271"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7868,6 +7868,7 @@ local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
+hum.Jump=true
 if hum.FloorMaterial==Enum.Material.Air then return true,startY end
 H.wait()
 end
@@ -7883,6 +7884,7 @@ local untilTime=H.clock()+.45
 while H.clock()<untilTime do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
+hum.Jump=true
 if hum.FloorMaterial==Enum.Material.Air then return true,startY end
 H.wait()
 end
