@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-209-ladder-floor-normal", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-210-ladder-ascent-surface", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.209"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.210"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8079,10 +8079,49 @@ addLine(bottom,top)
 addLine(top,toPoint)
 return points
 end
+local function buildLadderSurface(fromPoint,toPoint,offset,character)
+if toPoint.Y<=fromPoint.Y+4 then return nil end
+local flat=flatDistance(fromPoint,toPoint)
+if flat<1 then return nil end
+local count=math.max(1,math.ceil(flat/TWEEN_SAMPLE_STEP))
+local hits={}
+floorParams.FilterDescendantsInstances=character and{character}or{}
+local highY=math.max(fromPoint.Y,toPoint.Y)+18
+local lowY=math.min(fromPoint.Y,toPoint.Y)-12
+for i=1,count do
+local f=i/count
+local x=fromPoint.X+(toPoint.X-fromPoint.X)*f
+local z=fromPoint.Z+(toPoint.Z-fromPoint.Z)*f
+local origin=Vector3.new(x,highY,z)
+for _=1,3 do
+local hit=workspace:Raycast(origin,Vector3.new(0,lowY-origin.Y,0),floorParams)
+if not hit then break end
+if isLadderPart(hit.Instance) then
+hits[#hits+1]=Vector3.new(x,hit.Position.Y+offset-TWEEN_GROUND_BIAS,z)
+break
+end
+origin=hit.Position-Vector3.new(0,.25,0)
+end
+end
+if #hits<2 then return nil end
+local pts={Vector3.new(fromPoint.X,fromPoint.Y,fromPoint.Z)}
+for _,hitPoint in ipairs(hits) do
+local last=pts[#pts]
+if flatDistance(last,hitPoint)>=.15 then pts[#pts+1]=hitPoint end
+end
+local last=pts[#pts]
+local target=Vector3.new(toPoint.X,toPoint.Y,toPoint.Z)
+if (last-target).Magnitude>=.15 then pts[#pts+1]=target end
+return pts
+end
 local function buildLeg(current,t,offset,character,forceGrid)
 local leg
 if crossesLadderClimb(current,t.Target)then
 leg=ladderClimbLeg(current,t.Target)
+else
+local ladderLeg=buildLadderSurface(current,t.Target,offset,character)
+if ladderLeg then
+leg=ladderLeg
 else
 local direct=buildSurfacePoints(current,t.Target,offset,character)
 if polylineClear(direct,offset,character)then
@@ -8091,6 +8130,7 @@ else
 if not forceGrid then leg=planCorridor(current,t.Target,offset,character,false) end
 if not leg then leg=planCorridor(current,t.Target,offset,character,true) end
 if not leg then leg=direct end
+end
 end
 end
 return leg
