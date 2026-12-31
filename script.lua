@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.231"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.232"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8043,14 +8043,17 @@ local state=type(hum.GetState)=='function'and hum:GetState()or nil
 if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) state=Enum.HumanoidStateType.Running end
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
 local pos=H.root().Position
-if flatDistance(pos,landing)<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
+local horiz=flatDistance(pos,landing)
+if horiz<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
-if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
-hum:MoveTo(landing)
+if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
+if horiz>3 then hum:MoveTo(landing) end
 if H.clock()>=nextDropHopAt then
 if dropHops>=3 then return false end
 dropHops+=1
-nextDropHopAt=H.clock()+.12
+nextDropHopAt=H.clock()+(horiz>3 and .12 or .35)
+if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
+hum:MoveTo(landing)
 hum.Jump=true
 report.DropHops=(report.DropHops or 0)+1
 end
