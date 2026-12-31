@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.281"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8815,6 +8815,7 @@ report.TweenSpeed=liveSpeed()
 report.State='tweening';report.Waypoints=#path;report.RouteAttempt=1;report.Follower='Atlas graph + AlignPosition'
 refreshStatus(report,'PLANNING',true)
 local character=H.character()
+local detours=0
 local i=1
 while i<=#path do
 check()
@@ -8847,11 +8848,30 @@ end
 report.ShortcutLandingConfirmed=true
 i+=1
 elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
+local rise=w.Position.Y-H.root().Position.Y
+local detoured=false
+if(kind=='Jump'or kind=='Jump1')and rise>20 and detours<2 then
+detours+=1
+local savedJumps=cfg.vars.jumpshortcuts
+cfg.vars.jumpshortcuts=false
+local okAlt,alt=pcall(H.find,H.root().Position,target,H.cfg.vars.cannon==true)
+cfg.vars.jumpshortcuts=savedJumps
+if okAlt and type(alt)=='table' and #alt>0 then
+report.Detours=(report.Detours or 0)+1
+report.DetourRise=rise
+path=alt
+report.Waypoints=#path
+i=1
+detoured=true
+end
+end
+if not detoured then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
 tweenJump(w.Position,character,jumpPoint)
 report.Jumps=(report.Jumps or 0)+1
 i+=1
+end
 else
 local group={}
 while i<=#path do
