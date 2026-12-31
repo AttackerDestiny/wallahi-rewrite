@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.290"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.291"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8782,16 +8782,28 @@ local hit=workspace:Raycast(Vector3.new(x,140,z),Vector3.new(0,-90,0),params)
 if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then return hit.Position.Y end
 return nil
 end
-local sx,sz=target.X+16,target.Z-15
-local px,pz=target.X+16,target.Z-13
+local targetLanding=surfacePoint(target,offset)
+local best,bestScore=nil,math.huge
+for dx=8,18,2 do
+for dz=-17,-13,2 do
+local sx,sz=target.X+dx,target.Z+dz
+local px,pz=sx,target.Z+dz+2
 local sy,py=floorAt(sx,sz),floorAt(px,pz)
-if not sy or not py then return nil end
+if sy and py then
 local shelfRoot=sy+offset-TWEEN_GROUND_BIAS
 local plateauRoot=py+offset-TWEEN_GROUND_BIAS
 local rise1=shelfRoot-root.Y
 local rise2=plateauRoot-shelfRoot
-if rise1<4 or rise1>17 or rise2<2 or rise2>18 then return nil end
-return Vector3.new(sx,sy,sz),Vector3.new(px,py,pz)
+local targetRise=targetLanding.Y-plateauRoot
+if rise1>=4 and rise1<=17 and rise2>=2 and rise2<=18 and math.abs(targetRise)<=3 then
+local score=math.abs(dx-12)*10+math.abs(dz+15)
+if score<bestScore then bestScore=score;best={sx,sy,sz,px,py,pz} end
+end
+end
+end
+end
+if not best then return nil end
+return Vector3.new(best[1],best[2],best[3]),Vector3.new(best[4],best[5],best[6])
 end
 local function run()
 report.TweenPlanSeconds=nil
