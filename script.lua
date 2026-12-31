@@ -1494,6 +1494,9 @@ end)
 local jh=getHumanoid()
 jh.Jump = false
 jh.Jump = true
+task.delay(0.15,function()
+if jh and jh.Parent then jh.Jump=false end
+end)
 for _, connection in ipairs(disabledConnections) do
 connection:Enable()
 end
