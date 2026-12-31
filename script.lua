@@ -1148,18 +1148,54 @@ DapperPlanterShop = Vector3.new(540, 139, -325),
 BadgeBearersGuild = Vector3.new(-390, 69, -25),
 Ace = Vector3.new(-487, 70, 1),
 }
-local function wallahiHiveActionPos()
-if localPlayer.Honeycomb then
-local hive = localPlayer.Honeycomb.Value
-local arrow = hive and hive:FindFirstChild("patharrow")
-local base = arrow and arrow:FindFirstChild("Base")
-if base and base.Position then
-return base.Position
+local function hiveStructurePart(part)
+if not part or type(part.IsDescendantOf)~="function" then return false end
+for _,name in ipairs({"HiveDeco","Honeycombs","HivePlatforms"}) do
+local root=workspace:FindFirstChild(name)
+if root and part:IsDescendantOf(root) then return true end
 end
-local platform = hive and hive.Platform and hive.Platform.Value
-local part = platform and platform:FindFirstChild("Platform")
-if part and part.Position then
-return part.Position
+local hc=localPlayer and localPlayer:FindFirstChild("Honeycomb")
+local hive=hc and hc.Value
+if hive and type(hive.IsDescendantOf)=="function" and part:IsDescendantOf(hive) then return true end
+return false
+end
+local hiveApproachCache,hiveApproachKey
+local function wallahiHiveActionPos()
+local hc=localPlayer and localPlayer:FindFirstChild("Honeycomb")
+local hive=hc and hc.Value
+if hive then
+local arrow=hive:FindFirstChild("patharrow")
+local base=arrow and arrow:FindFirstChild("Base")
+local basePos=base and base.Position
+if basePos then
+local key=tostring(hive)..":"..tostring(math.floor(basePos.X*2))..":"..tostring(math.floor(basePos.Y*2))..":"..tostring(math.floor(basePos.Z*2))
+if hiveApproachKey~=key or not hiveApproachCache then
+local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={localPlayer.Character};rp.RespectCanCollide=true
+local op=OverlapParams.new();op.FilterType=Enum.RaycastFilterType.Exclude;op.FilterDescendantsInstances={localPlayer.Character};pcall(function()op.RespectCanCollide=true end)
+local angles={270,225,315,180,0,240,300,210,330,135,45,90,120,150,60,30}
+local found=nil
+for r=3,20 do
+for _,ang in ipairs(angles) do
+local rad=math.rad(ang)
+local x=basePos.X+math.cos(rad)*r
+local z=basePos.Z+math.sin(rad)*r
+local hit=workspace:Raycast(Vector3.new(x,basePos.Y+25,z),Vector3.new(0,-80,0),rp)
+if hit and hit.Normal and hit.Normal.Y>=0.55 and not hiveStructurePart(hit.Instance) then
+local fy=hit.Position.Y
+local body=workspace:GetPartBoundsInBox(CFrame.new(x,fy+2.6,z),Vector3.new(2.6,4.8,2.6),op)
+local clear=true
+for _,part in ipairs(body) do
+if part.CanCollide and part~=localPlayer.Character then clear=false;break end
+end
+if clear then found=Vector3.new(x,fy+3,z);break end
+end
+end
+if found then break end
+end
+if not found then found=Vector3.new(basePos.X,4,basePos.Z-20) end
+hiveApproachCache=found;hiveApproachKey=key
+end
+return hiveApproachCache
 end
 end
 return localPlayer.SpawnPos.Value.Position
@@ -1257,7 +1293,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-171-straight-ladder-routes", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-182-hive-stairs-avoidance", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1744,7 +1780,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.171"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.182"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6240,7 +6276,7 @@ end
 local attachmentStarted=os.clock()
 local raycastParams = RaycastParams.new()
 local roots = { workspace.Map, workspace.Decorations, workspace.Gates }
-for _,name in ipairs({"Toys","Shops","HivePlatforms","Platforms","Paths","Terrain","Leaderboards","Invisible Walls","Badge Guild","RoboBearBooth"})do
+for _,name in ipairs({"Toys","Shops","HivePlatforms","HiveDeco","Honeycombs","Platforms","Paths","Terrain","Leaderboards","Invisible Walls","Badge Guild","RoboBearBooth"})do
 local object=workspace:FindFirstChild(name)
 if object then roots[#roots+1]=object end
 end
@@ -6374,8 +6410,11 @@ if old.clear then return true end
 if old.part and old.part.Parent and old.part.CanCollide then return false end
 end
 local hit=workspace:Raycast(first,last-first,raycastParams)
-local steps=hit and ladder(hit.Instance)
+local hiveHit=hit and hiveStructurePart(hit.Instance)
+local steps=hit and not hiveHit and ladder(hit.Instance)
 local clear=not hit or steps or hit.Normal and (hit.Normal.Y>0.05 or rise<=0 and hit.Normal.Y< -0.05)
+if hiveHit then clear=false end
+if hit and hiveStructurePart(hit.Instance) then steps=false end
 if clear and not steps and flat>0.1 then
 local side=Vector3.new(-(last.Z-first.Z),0,last.X-first.X)*(1.25/flat)
 for _,offset in ipairs({side,side*-1})do
@@ -6451,6 +6490,10 @@ local cached=entry.standingNodes[k]
 if cached==nil then cached=standingNode(nodePosition);entry.standingNodes[k]=cached end
 return cached
 end
+local function nodeOnStructure(point)
+local hit=workspace:Raycast(point+Vector3.new(0,4,0),Vector3.new(0,-12,0),raycastParams)
+return hit and hit.Instance and hiveStructurePart(hit.Instance) or false
+end
 local startCandidates,goalCandidates={},{}
 for k, nodePosition in pairs(nodePositions) do
 local dStart=(from-nodePosition).Magnitude
@@ -6467,11 +6510,17 @@ if not (rejected and rejected.Starts and rejected.Starts[k]) then
 local nodePosition=nodePositions[k]
 local standing=cachedStanding(k,nodePosition)
 local startRise=standing.Y-from.Y
-if c.d<huge and startRise<=5 and startRise>=-60
+if c.d<huge and startRise<=5 and startRise>=-60 and not nodeOnStructure(nodePosition)
 and attachmentClear(from,standing)
 and not workspace:Raycast(from,standing-from,gateParams) then
 huge=c.d;startNode=k;break
 end
+end
+end
+if not startNode then
+for _,c in ipairs(startCandidates) do
+local k=c.k
+if not (rejected and rejected.Starts and rejected.Starts[k]) and not nodeOnStructure(nodePositions[k]) then startNode=k;break end
 end
 end
 for _,c in ipairs(goalCandidates) do
@@ -6481,8 +6530,8 @@ local k=c.k
 local nodePosition=nodePositions[k]
 local standing=cachedStanding(k,nodePosition)
 local inRegion=interactionPoint(standing)and attachmentClear(standing,standing)
-if inRegion or (math.abs(nodePosition.Y+.5-destination.Y)<=6 and attachmentClear(standing,destination)
-and not workspace:Raycast(standing,destination-standing,gateParams)) then
+if not nodeOnStructure(nodePosition) and (inRegion or (math.abs(nodePosition.Y+.5-destination.Y)<=6 and attachmentClear(standing,destination)
+and not workspace:Raycast(standing,destination-standing,gateParams))) then
 if inRegion then regionGoals[k]=standing end
 goals[k]=c.d
 if c.d<huge2 then huge2=c.d;goalNode=k end
@@ -6750,7 +6799,7 @@ if math.abs(to.Y-from.Y)>3.5 then return false end
 local delta=to-from;local flat=Vector3.new(delta.X,0,delta.Z)
 if flat.Magnitude<.1 or flat.Magnitude>90 then return false end
 local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.RespectCanCollide=true
-local roots={};for _,name in ipairs({"Map","Decorations","Gates","Toys","Shops","HivePlatforms","Platforms","Paths","Terrain","Leaderboards","Invisible Walls","Badge Guild","RoboBearBooth"})do
+local roots={};for _,name in ipairs({"Map","Decorations","Gates","Toys","Shops","HivePlatforms","HiveDeco","Honeycombs","Platforms","Paths","Terrain","Leaderboards","Invisible Walls","Badge Guild","RoboBearBooth"})do
 local object=world:FindFirstChild(name);if object then roots[#roots+1]=object end
 end
 for _,part in ipairs(type(world.GetChildren)=="function"and world:GetChildren()or{})do if part:IsA("BasePart")and part.CanCollide then roots[#roots+1]=part end end
@@ -7897,8 +7946,14 @@ local leg
 if crossesLadderClimb(current,t.Target)then
 leg=ladderClimbLeg(current,t.Target)
 else
-if os.clock()<planDeadline then leg=planCorridor(current,t.Target,offset,character,forceGrid==true) end
-if not leg then leg=buildSurfacePoints(current,t.Target,offset,character) end
+local direct=buildSurfacePoints(current,t.Target,offset,character)
+if polylineClear(direct,offset,character)then
+leg=direct
+else
+if os.clock()<planDeadline and not forceGrid then leg=planCorridor(current,t.Target,offset,character,false) end
+if not leg then leg=planCorridor(current,t.Target,offset,character,true) end
+if not leg then leg=direct end
+end
 end
 for i=1,#leg do points[#points+1]=leg[i] end
 marks[idx]=#points
@@ -26233,13 +26288,7 @@ empty=function()return localPlayer.CoreStats.Pollen.Value==0 and not getHiveBall
 wait=function()task.wait(0.5)end,
 fire=function(platform)secureCall(gameApi.Hives,localPlayer,platform)end})
 local function ownedHiveApproach()
-local hive=localPlayer.Honeycomb.Value
-local arrow=hive and hive.patharrow
-local base=arrow and arrow:FindFirstChild("Base")
-if base and base.Position then return base.Position end
-local platform=hive and hive.Platform and hive.Platform.Value
-local part=platform and platform:FindFirstChild("Platform")
-return part and part.Position
+return wallahiHiveActionPos()
 end
 local function atOwnedConversionPad()
 local hive=localPlayer.Honeycomb.Value
