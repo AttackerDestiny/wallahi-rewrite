@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.292"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.293"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8884,7 +8884,7 @@ elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
 local handled=false
-if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>22 then
+if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>15 then
 local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
 report.ClimbBranch='jump';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau)
 if okFind and shelf and plateau then
@@ -8909,7 +8909,7 @@ i+=1
 end
 else
 local handledNormal=false
-if w.Position.Y-H.root().Position.Y>22 then
+if w.Position.Y-H.root().Position.Y>15 then
 local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
 report.ClimbBranch='normal';report.ClimbFindOk=okFind;report.ClimbShelf=tostring(shelf);report.ClimbPlateau=tostring(plateau)
 if okFind and shelf and plateau then
