@@ -1321,7 +1321,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-222-landing-no-recovery-wait", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-223-steer-target-shortcuts", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.222"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.223"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7135,6 +7135,7 @@ kind=w.Label or'';H.gate(H.root().Position,w.Position,kind)
 report.Waypoint=i;report.Shortcut=kind;report.WaypointTarget=tostring(w.Position)
 if kind~=''and kind~='Jump'and kind~='Jump1'and kind~='Night'then
 finishGlide();desired=nil;H.humanoid():Move(Vector3.zero,false);assert(type(H.handlers[kind])=='function','Atlas shortcut handler unavailable: '..kind)
+report.SteerTarget=tostring(w.Position)
 H.call(H.handlers[kind],w.Position);check()
 local h=H.humanoid();local untilLanded=H.clock()+8
 local function nativeFlight()
@@ -7950,6 +7951,7 @@ local start=H.root().Position
 local started=H.clock()
 local offset=measureRootOffset()
 local landing=surfacePoint(target,offset)
+report.SteerTarget=tostring(landing)
 local walkSpeed=math.max(tonumber(hum.WalkSpeed)or 16,8)
 local fallDeadline=started+22
 local leftGround=false
@@ -8261,6 +8263,7 @@ end
 report.Phase='group-setup'
 local firstTarget=targets[targetIndex]
 local currentRoot=H.root().Position
+if firstTarget then report.SteerTarget=tostring(firstTarget.Target) end
 if firstTarget and crossesLadderClimb(currentRoot,firstTarget.Target)then
 report.Phase='climb'
 tweenClimbLeg(firstTarget.Target,character)
@@ -8515,6 +8518,7 @@ local hum=H.humanoid()
 assert(waitGroundedRecovery(character,hum,4),'Jump start landing not confirmed')
 local offset=measureRootOffset()
 local landing=surfacePoint(point,offset)
+report.SteerTarget=tostring(landing)
 local startRoot=H.root().Position
 local horizontal=flatDistance(startRoot,landing)
 local needJump=horizontal>4 or landing.Y>startRoot.Y+2
@@ -8542,6 +8546,7 @@ local grounded=hum.FloorMaterial~=Enum.Material.Air
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
 local settled=grounded and state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed
 if settled and flatDistance(root,landing)<=5.0 and math.abs(root.Y-landing.Y)<=3.5 then break end
+report.SteerTarget=tostring(landing)
 local d=landing-root
 d=Vector3.new(d.X,0,d.Z)
 if grounded then
