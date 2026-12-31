@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-193-no-yield-in-pathfinding", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-194-ladder-progress-jump", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.193"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.194"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7103,6 +7103,7 @@ local h=H.humanoid();local begin=H.clock();local limit=math.min(60,12+(H.root().
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
+local bestDist=(H.root().Position-w.Position).Magnitude;local lastProgressAt=last
 local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'
 if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY end
 local function arrived()
@@ -7134,6 +7135,9 @@ if grounded then groundedAt=now end
 if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
 local stepDelta=position-previous
 local stepFlat=Vector3.new(stepDelta.X,0,stepDelta.Z).Magnitude
+local curDist=(position-w.Position).Magnitude
+if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
+local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
@@ -7142,7 +7146,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif blocked and stuck>=.05 and w.Steps and rise>0.5 and flat(w.Position)>0.3 and stepDelta.Y<0.08 then
+elseif w.Steps and rise>0.5 and flat(w.Position)>0.3 and stepDelta.Y<0.08 and ((blocked and stuck>=.03) or progressStall>=.06) then
 needJump=true
 end
 if needJump then
@@ -8186,7 +8190,7 @@ for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
-report.TweenPlanSeconds=H.clock()-routeClock
+report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-routeClock)
 local nextJumpAt=0
 report.Phase='tween-run'
 report.TweenStallDebug=nil
@@ -8457,6 +8461,7 @@ end
 stopTween()
 end
 local function run()
+report.TweenPlanSeconds=nil
 local enterAt=H.clock()
 claim();H.begin();check()
 report.EnterSeconds=H.clock()-enterAt
