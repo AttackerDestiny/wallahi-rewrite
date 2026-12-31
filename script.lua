@@ -9709,7 +9709,22 @@ error("return", 0)
 else
 local currentR = getRootPart().Position
 if currentR.Y > target.Y + 4 then
+local hv = Vector3.new(getRootPart().AssemblyLinearVelocity.X, 0, getRootPart().AssemblyLinearVelocity.Z)
+local toT = Vector3.new(target.X - currentR.X, 0, target.Z - currentR.Z)
+local flatNow = toT.Magnitude
+if flatNow > 0.01 and flatNow <= 5 then
+local u = toT * (1 / flatNow)
+local along = hv:Dot(u)
+if along > 0.5 then
+getHumanoid():Move(-u, false)
+elseif along < -0.5 then
+getHumanoid():Move(u, false)
+else
 getHumanoid():Move(Vector3.zero, false)
+end
+else
+getHumanoid():MoveTo(target)
+end
 else
 getHumanoid():MoveTo(target)
 disableJumpRequests()
