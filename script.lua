@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.267"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.268"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8676,7 +8676,7 @@ report.SteerTarget=tostring(landing)
 local d=landing-root
 d=Vector3.new(d.X,0,d.Z)
 if grounded then
-if settled and H.clock()>=nextJumpAt and flatDistance(root,landing)>5.0 then
+if settled and H.clock()>=nextJumpAt and (root.Y<landing.Y-1.5 or flatDistance(root,landing)>5.0) then
 nextJumpAt=H.clock()+.3
 if d.Magnitude>.1 then hum:Move(d*(1/d.Magnitude),false)end
 hum:MoveTo(landing)
