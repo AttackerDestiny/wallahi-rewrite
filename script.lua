@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-213-prefetch-debug-waypoint-filter", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-214-prefetch-match-debug", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.213"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.214"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6730,12 +6730,17 @@ local function findPath(from,to,useCannon)
 local pathCache=state.pathCache
 if not pathCache then pathCache={};state.pathCache=pathCache end
 local prefetched=state.prefetchedPath
-if prefetched and type(from)=="Vector3" and type(to)=="Vector3" and (prefetched.from-from).Magnitude<=8 and (prefetched.to-to).Magnitude<=1.5 and prefetched.useCannon==(useCannon==true) then
+if prefetched and type(from)=="Vector3" and type(to)=="Vector3" then
+local pFromDist=(prefetched.from-from).Magnitude
+local pToDist=(prefetched.to-to).Magnitude
+local pCannonOk=prefetched.useCannon==(useCannon==true)
+if pFromDist<=10 and pToDist<=2 and pCannonOk then
 state.prefetchedPath=nil
 if state.prefetchDebug then state.prefetchDebug.Consumed=true end
 return prefetched.path
 end
-if state.prefetchDebug and prefetched then state.prefetchDebug.Miss={from=from,to=to,pfrom=prefetched.from,pto=prefetched.to,cannon=useCannon} end
+if state.prefetchDebug then state.prefetchDebug.Miss={from=from,to=to,pfrom=prefetched.from,pto=prefetched.to,cannon=useCannon,pFromDist=pFromDist,pToDist=pToDist,pCannonOk=pCannonOk,prefCannon=prefetched.useCannon} end
+end
 local now=os.clock()
 local flags=nil
 if type(from)=="Vector3" and type(to)=="Vector3" then
