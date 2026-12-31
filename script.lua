@@ -9685,11 +9685,25 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local isSH = math.abs(target.X+419)<2 and math.abs(target.Z-426)<2 and math.abs(target.Y-70)<2
+local dbg = getgenv().CoconutDbg
+if isSH and not dbg then dbg = {}; getgenv().CoconutDbg = dbg end
+local function logDbg(tag)
+if not isSH or not dbg or #dbg > 400 then return end
+local r = getRootPart().Position
+local v = getRootPart().AssemblyLinearVelocity
+local fl = distanceTo(target, true)
+local ground = getHumanoid().FloorMaterial
+dbg[#dbg+1] = string.format("%.3f %s p=(%.2f,%.2f,%.2f) v=(%.1f,%.1f,%.1f) flat=%.2f floor=%s", os.clock()-now, tag, r.X, r.Y, r.Z, v.X, v.Y, v.Z, fl, tostring(ground))
+end
 while true do
+logDbg("TOP")
 local heartbeat
 if distanceTo(target, true) > 4 then
+logDbg("BR1")
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
+logDbg("BR1A")
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
@@ -9702,8 +9716,16 @@ break
 end
 local y = target.Y
 if math.abs(getRootPart().Position.Y - y) > 2 then
+local preR = getRootPart().Position
+local preFlat = distanceTo(target, true)
+local preBreak = preFlat <= 3.5 and preR.Y > y + 7
+logDbg("BR2 preBreak="..tostring(preBreak))
+if preBreak then
+break
+end
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
+logDbg("BR2A")
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
@@ -9713,8 +9735,10 @@ end
 continue
 end
 end
+logDbg("EXIT")
 break
 end
+logDbg("RET")
 end
 handlers.KingBeetle = function()
 if not workspace.Decorations.Misc:FindFirstChild("Blue Flower 5") then
