@@ -9707,8 +9707,13 @@ if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
+local currentR = getRootPart().Position
+if currentR.Y > target.Y + 4 then
+getHumanoid():Move(Vector3.zero, false)
+else
 getHumanoid():MoveTo(target)
 disableJumpRequests()
+end
 end
 continue
 end
