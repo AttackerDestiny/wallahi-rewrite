@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.299"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.300"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8720,21 +8720,34 @@ local function hopClimb(point,character)
 stopTween()
 local hum=H.humanoid()
 assert(waitGroundedRecovery(character,hum,4),'Climb start landing not confirmed')
-local landing=surfacePoint(point,measureRootOffset())
+local offset=measureRootOffset()
+local stages={}
+local rootStart=H.root().Position
+if rootStart.Y<76 then
+local ax,az=point.X+12,point.Z-15
+local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={character};rp.RespectCanCollide=true
+local sh=workspace:Raycast(Vector3.new(ax,point.Y+20,az),Vector3.new(0,-70,0),rp)
+if sh and sh.Position and sh.Normal and sh.Normal.Y>=.5 and math.abs(sh.Position.Y-78.4)<4 then
+stages[#stages+1]=Vector3.new(ax,sh.Position.Y,az)
+end
+end
+stages[#stages+1]=point
+local hops=0
+for _,stagePoint in ipairs(stages)do
+local landing=surfacePoint(stagePoint,offset)
 report.SteerTarget=tostring(landing)
 local started=H.clock()
 local last=started
 local prev=H.root().Position
 local nextHopAt=0
-local hops=0
 local function takeoff()
 for _=1,3 do
 hum.Jump=false
 H.wait()
 local root=H.root().Position
-local dir=Vector3.new(point.X-root.X,0,point.Z-root.Z)
+local dir=Vector3.new(stagePoint.X-root.X,0,stagePoint.Z-root.Z)
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
-hum:MoveTo(point)
+hum:MoveTo(stagePoint)
 hum.Jump=true
 local untilT=H.clock()+.35
 while H.clock()<untilT do
@@ -8751,16 +8764,16 @@ assert(H.clock()-started<25,'Tween Path climb timed out')
 local now=H.clock()
 local root=H.root().Position
 local grounded=hum.FloorMaterial~=Enum.Material.Air
-if grounded and flatDistance(root,landing)<=2.5 and math.abs(root.Y-point.Y)<=3 then break end
-local direction=Vector3.new(point.X-root.X,0,point.Z-root.Z)
+if grounded and flatDistance(root,landing)<=2.5 and math.abs(root.Y-stagePoint.Y)<=3 then break end
+local direction=Vector3.new(stagePoint.X-root.X,0,stagePoint.Z-root.Z)
 local dMag=direction.Magnitude
 if dMag>.05 then hum:Move(direction*(1/dMag),false) end
-hum:MoveTo(point)
+hum:MoveTo(stagePoint)
 local frameDt=math.max(now-last,.001)
 local stepFlat=flatDistance(root,prev)
 local blocked=grounded and stepFlat<math.max(.03,math.max(hum.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
-local rise=point.Y-root.Y
-if grounded and now>=nextHopAt and (rise>1.2 or (flatDistance(root,point)>2.2 and blocked)) then
+local rise=stagePoint.Y-root.Y
+if grounded and now>=nextHopAt and (rise>1.2 or (flatDistance(root,stagePoint)>2.2 and blocked)) then
 nextHopAt=now+.2
 if takeoff() then
 hops+=1
@@ -8771,6 +8784,7 @@ end
 prev=root
 last=now
 H.wait()
+end
 end
 report.JumpMaxY=math.max(report.JumpMaxY or 0,H.root().Position.Y)
 stopTween(true)
