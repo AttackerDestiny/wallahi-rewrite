@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-187-safe-hive-stop-tolerance", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-188-streaming-tween-and-astar-heap", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.187"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.188"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -6565,6 +6565,40 @@ local goalPosition = destination
 for k,d in pairs(goals)do if d>huge2+20 then goals[k]=nil end end
 local bestGoal,bestCost=nil,math.huge
 local openSet = { [startNode] = { 0, magnitude, magnitude } }
+local openHeap,openCount={},0
+local function heapPush(node,g,h,f)
+openCount+=1
+local idx=openCount
+while idx>1 do
+local parent=math.floor(idx/2)
+if openHeap[parent].f<=f then break end
+openHeap[idx]=openHeap[parent]
+idx=parent
+end
+openHeap[idx]={node=node,g=g,h=h,f=f}
+end
+local function heapPop()
+local top=openHeap[1]
+local last=openHeap[openCount]
+openHeap[openCount]=nil
+openCount-=1
+if openCount>0 then
+local idx=1
+while true do
+local left=idx*2
+if left>openCount then break end
+local right=left+1
+local child=left
+if right<=openCount and openHeap[right].f<openHeap[left].f then child=right end
+if openHeap[child].f>=last.f then break end
+openHeap[idx]=openHeap[child]
+idx=child
+end
+openHeap[idx]=last
+end
+return top
+end
+heapPush(startNode,0,magnitude,magnitude)
 local closedSet = {}
 local cameFrom = {}
 local huge3 = math.huge
@@ -6573,22 +6607,18 @@ while true do
 planYield()
 expansions+=1
 if expansions>12000 then break end
-local currentNode = nil
-local currentG = nil
-local currentH = nil
-local huge4 = math.huge
-for k, openEntry in pairs(openSet) do
-local entryG = openEntry[1]
-local entryH = openEntry[2]
-local entryF = openEntry[3]
-if entryF < huge4 then
-currentNode = k
-currentG = entryG
-currentH = entryH
-huge4 = entryF
+local top=nil
+while openCount>0 do
+local candidate=heapPop()
+local ce=openSet[candidate.node]
+if ce and not closedSet[candidate.node] and ce[1]<=candidate.g+.000001 then top=candidate;break end
 end
-end
-if not currentNode or bestGoal==goalNode and huge4>=bestCost then break end
+if not top then break end
+local currentNode = top.node
+local currentG = top.g
+local currentH = top.h
+local huge4 = top.f
+if bestGoal==goalNode and huge4>=bestCost then break end
 if currentH < huge3 then
 huge3 = currentH
 end
@@ -6627,10 +6657,12 @@ if not openSet[k] then
 local v92 = newCost
 local magnitude2 = useCannon and 0 or (neighborPosition - goalPosition).Magnitude
 openSet[k] = { v92, magnitude2, v92 + magnitude2 }
+heapPush(k,v92,magnitude2,v92+magnitude2)
 cameFrom[k] = { parent = currentNode, connection = link }
 elseif newCost < openSet[k][1] then
 openSet[k][1] = newCost
 openSet[k][3] = newCost + openSet[k][2]
+heapPush(k,newCost,openSet[k][2],openSet[k][3])
 cameFrom[k] = { parent = currentNode, connection = link }
 end
 end
@@ -6690,7 +6722,29 @@ end
 end
 end)()
 local atlasGraph
-local function findPath(...)
+local function findPath(from,to,useCannon)
+local pathCache=state.pathCache
+local pathCacheOrder=state.pathCacheOrder
+if not pathCache then pathCache={};state.pathCache=pathCache;pathCacheOrder={};state.pathCacheOrder=pathCacheOrder end
+local cacheKey=nil
+local now=os.clock()
+if type(from)=="Vector3" and type(to)=="Vector3" then
+local closed=atlasClosedWalkingGates()or{}
+local gateSig=""
+for _,g in ipairs(closed)do gateSig=gateSig..tostring(g.Name).."," end
+local hn=0
+local hcs=workspace:FindFirstChild("Honeycombs")
+if hcs then for _,h in ipairs(hcs:GetChildren())do if h:FindFirstChild("Owner")and h.Owner.Value then hn+=1 end end end
+cacheKey=tostring(cfg.vars.jumpshortcuts)..":"..tostring(cfg.vars.cannon)..":"..tostring(hn)..":"..gateSig..":"
+..math.floor(from.X/2)..":"..math.floor(from.Y/2)..":"..math.floor(from.Z/2)..">"
+..math.floor(to.X/2)..":"..math.floor(to.Y/2)..":"..math.floor(to.Z/2)
+local cached=pathCache[cacheKey]
+if cached and now-cached.at<90 and (cached.from-from).Magnitude<=2 and (cached.to-to).Magnitude<=1 then
+local copy={Destination=cached.path.Destination,Navmesh=cached.path.Navmesh}
+for i=1,#cached.path do copy[i]=cached.path[i] end
+return copy
+end
+end
 if not atlasGraph then
 assert(type(pathNodes)=="table"and type(pathLinks)=="table","Native walking graph is not ready")
 local walkingNodes=table.clone(pathNodes)
@@ -6699,7 +6753,15 @@ atlasGraph=createAtlasGraph(walkingNodes,pathLinks,cfg,atlasClosedWalkingGates,f
 local s=gameApi:Cache();local h=getHumanoid();return{glider=secureCall(gameApi.ItemPackages.PlayerHasEquipped,{Category="Parachute",Type="Glider",Amount=1},s)==true,jumpHeight=h.UseJumpPower==false and h.JumpHeight or h.JumpPower*h.JumpPower/(2*workspace.Gravity),walkSpeed=h.WalkSpeed,maxSlope=h.MaxSlopeAngle,gravity=workspace.Gravity}
 end)
 end
-return atlasGraph(...)
+local result=atlasGraph(from,to,useCannon)
+if cacheKey and type(result)=="table" and #result>0 then
+if #pathCacheOrder>=32 then local oldKey=table.remove(pathCacheOrder,1);pathCache[oldKey]=nil end
+local stored={Destination=result.Destination,Navmesh=result.Navmesh}
+for i=1,#result do stored[i]=result[i] end
+pathCache[cacheKey]={from=from,to=to,path=stored,at=now}
+pathCacheOrder[#pathCacheOrder+1]=cacheKey
+end
+return result
 end
 local function walkTo(target, timeout, range)
 if getHumanoid().Health == 0 then
@@ -7956,12 +8018,7 @@ addLine(bottom,top)
 addLine(top,toPoint)
 return points
 end
-local function buildRoute(startPoint,targets,offset,character,forceGrid)
-local points={}
-local marks={}
-local current=startPoint
-local planDeadline=os.clock()+.05
-for idx,t in ipairs(targets)do
+local function buildLeg(current,t,offset,character,forceGrid)
 local leg
 if crossesLadderClimb(current,t.Target)then
 leg=ladderClimbLeg(current,t.Target)
@@ -7970,11 +8027,18 @@ local direct=buildSurfacePoints(current,t.Target,offset,character)
 if polylineClear(direct,offset,character)then
 leg=direct
 else
-if os.clock()<planDeadline and not forceGrid then leg=planCorridor(current,t.Target,offset,character,false) end
+if not forceGrid then leg=planCorridor(current,t.Target,offset,character,false) end
 if not leg then leg=planCorridor(current,t.Target,offset,character,true) end
 if not leg then leg=direct end
 end
 end
+return leg
+end
+local function buildRoute(startPoint,targets,offset,character,forceGrid)
+local points,marks={},{}
+local current=startPoint
+for idx,t in ipairs(targets)do
+local leg=buildLeg(current,t,offset,character,forceGrid)
 for i=1,#leg do points[#points+1]=leg[i] end
 marks[idx]=#points
 current=t.Target
@@ -8087,12 +8151,26 @@ end
 local finalTarget=routeTargets[#routeTargets]
 report.TweenTarget=tostring(finalTarget.Target)
 report.Phase='plan-route'
-local surface,marks=buildRoute(H.root().Position,routeTargets,offset,character,replans>0)
-if #surface==0 then error('No owned game platform beneath tween route',0) end
+local surface,marks={},{}
+local builtTargets=0
+local buildCurrent=H.root().Position
 local stride=TWEEN_SAMPLE_STEP
-local routeLength=corridorLength(surface)
-local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 local lookaheadSteps=math.max(1,math.ceil(math.max(1,liveSpeed()*TWEEN_LOOKAHEAD_FACTOR)/math.max(stride,.01)))
+local function extendSurface(stopPoints)
+while builtTargets<#routeTargets and #surface<stopPoints do
+builtTargets+=1
+local t=routeTargets[builtTargets]
+local leg=buildLeg(buildCurrent,t,offset,character,replans>0)
+for j=1,#leg do surface[#surface+1]=leg[j] end
+marks[builtTargets]=#surface
+buildCurrent=t.Target
+end
+end
+extendSurface(lookaheadSteps+12)
+if #surface==0 then error('No owned game platform beneath tween route',0) end
+local routeLength=corridorLength(surface)
+for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
+local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
 local nextJumpAt=0
@@ -8133,6 +8211,7 @@ local frameDt=math.max(.01,math.min(.5,frameNow-lastFrameClock))
 lastFrameClock=frameNow
 local lookFactor=math.max(TWEEN_LOOKAHEAD_FACTOR,frameDt*1.6)
 local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/math.max(stride,.01)))
+extendSurface(cursor+currentLookahead+60)
 local nearest=cursor
 local best=math.huge
 local limit=math.min(#surface,cursor+currentLookahead+2)
