@@ -1148,6 +1148,19 @@ DapperPlanterShop = Vector3.new(540, 139, -325),
 BadgeBearersGuild = Vector3.new(-390, 69, -25),
 Ace = Vector3.new(-487, 70, 1),
 }
+local function climbBlockedPart(part)
+if not part then return false end
+if part:IsA("WedgePart") then return true end
+local nm=string.lower(tostring(part.Name))
+if nm:find("basecircle") or nm:find("stair") or nm:find("ramp") or nm:find("tri") or nm:find("step") then return true end
+for _,name in ipairs({"HiveDeco","Honeycombs"}) do
+local root=workspace:FindFirstChild(name)
+if root and part:IsDescendantOf(root) then return true end
+end
+local hp=workspace:FindFirstChild("HivePlatforms")
+if hp and part:IsDescendantOf(hp) then return not nm:find("platform") end
+return false
+end
 local function hiveStructurePart(part)
 if not part or type(part.IsDescendantOf)~="function" then return false end
 for _,name in ipairs({"HiveDeco","Honeycombs","HivePlatforms"}) do
@@ -1180,7 +1193,7 @@ local rad=math.rad(ang)
 local x=basePos.X+math.cos(rad)*r
 local z=basePos.Z+math.sin(rad)*r
 local hit=workspace:Raycast(Vector3.new(x,basePos.Y+25,z),Vector3.new(0,-80,0),rp)
-if hit and hit.Normal and hit.Normal.Y>=0.55 and not hiveStructurePart(hit.Instance) then
+if hit and hit.Normal and hit.Normal.Y>=0.55 and not climbBlockedPart(hit.Instance) then
 local fy=hit.Position.Y
 local body=workspace:GetPartBoundsInBox(CFrame.new(x,fy+2.6,z),Vector3.new(2.6,4.8,2.6),op)
 local clear=true
@@ -1293,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-183-hive-node-filter-safe-approach", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-184-hive-platform-edge-approach", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1780,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.183"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.184"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
