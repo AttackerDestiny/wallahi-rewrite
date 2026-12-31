@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.277"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.283"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8771,6 +8771,37 @@ H.wait()
 end
 stopTween()
 end
+local function findClimbStep(root,target,offset,character)
+local best,bestScore=nil,math.huge
+local targetLanding=surfacePoint(target,offset)
+local rx,rz=root.X,root.Z
+local tx,tz=target.X,target.Z
+for ai=0,15 do
+local ang=ai*math.pi/8
+local dx,dz=math.cos(ang),math.sin(ang)
+for r=4,24,2 do
+local x,z=rx+dx*r,rz+dz*r
+floorParams.FilterDescendantsInstances=character and{character}or{}
+local hit=workspace:Raycast(Vector3.new(x,root.Y+35,z),Vector3.new(0,-45,0),floorParams)
+if hit and hit.Position and hit.Normal and hit.Normal.Y>=.5 then
+local floorY=hit.Position.Y
+local candRoot=floorY+offset-TWEEN_GROUND_BIAS
+local rise=candRoot-root.Y
+if rise>=4 and rise<=17 then
+local targetRise=targetLanding.Y-candRoot
+local candDist=flatDistance(Vector3.new(x,0,z),Vector3.new(tx,0,tz))
+if targetRise>=-6 and targetRise<=17 and candDist<=26 then
+local score=candDist+math.abs(targetRise-8)*.5
+if score<bestScore and bodyClear(Vector3.new(x,candRoot+.6,z),character)then
+bestScore=score;best=Vector3.new(x,floorY,z)
+end
+end
+end
+end
+end
+end
+return best
+end
 local function run()
 report.TweenPlanSeconds=nil
 local enterAt=H.clock()
@@ -8849,9 +8880,23 @@ i+=1
 elseif kind=='Jump'or kind=='Jump1'or kind=='Night'then
 refreshStatus(report,'JUMP',true)
 local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
+local handled=false
+if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>20 then
+local step=findClimbStep(H.root().Position,w.Position,measureRootOffset(),character)
+if step then
+report.ClimbSteps=(report.ClimbSteps or 0)+1
+tweenJump(step,character,jumpPoint)
+tweenJump(w.Position,character,step)
+report.Jumps=(report.Jumps or 0)+1
+i+=1
+handled=true
+end
+end
+if not handled then
 tweenJump(w.Position,character,jumpPoint)
 report.Jumps=(report.Jumps or 0)+1
 i+=1
+end
 else
 local group={}
 while i<=#path do
