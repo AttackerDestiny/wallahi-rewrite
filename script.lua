@@ -6998,7 +6998,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif blocked and (w.Steps or rise>1.0) and flat(w.Position)>0.3 then
+elseif blocked and stuck>=.05 and (w.Steps or rise>1.0) and flat(w.Position)>0.3 then
 needJump=true
 end
 if needJump then
@@ -8000,6 +8000,7 @@ local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 local lookaheadSteps=math.max(1,math.ceil(math.max(1,liveSpeed()*TWEEN_LOOKAHEAD_FACTOR)/math.max(stride,.01)))
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
+local nextJumpAt=0
 local cursor=1
 local reached=0
 local ok=false
@@ -8082,6 +8083,15 @@ end
 end
 if (root-lastPosition).Magnitude>=.05 then lastPosition=root;lastProgress=H.clock()end
 local still=H.clock()-lastProgress
+if still>=.05 and H.clock()>=nextJumpAt then
+local tHum=H.humanoid()
+if tHum and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=.10) then
+if moveVector.Magnitude>.05 then tHum:Move(moveVector*(1/moveVector.Magnitude),false)end
+tHum.Jump=true
+report.TweenJumps=(report.TweenJumps or 0)+1
+nextJumpAt=H.clock()+.18
+end
+end
 if still>=math.max(.24,frameDt*2.4) then
 stalled=true
 report.Stalls=(report.Stalls or 0)+1
