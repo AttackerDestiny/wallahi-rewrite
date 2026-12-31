@@ -9705,7 +9705,7 @@ end
 local y = target.Y
 if math.abs(getRootPart().Position.Y - y) > 2 then
 local preR = getRootPart().Position
-if distanceTo(target, true) <= 3.5 and preR.Y > y + 7 then
+if distanceTo(target, true) <= 4 and preR.Y > y + 5 then
 break
 end
 heartbeat = RunService.Heartbeat
