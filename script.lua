@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.289"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.290"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8383,6 +8383,8 @@ local routeTargets={remaining[1]}
 for i=2,#remaining do
 local previousTarget=remaining[i-1]
 local nextTarget=remaining[i]
+if nextTarget.Position.Y-previousTarget.Position.Y>20 then break end
+if math.abs(nextTarget.Position.X+384)<8 and math.abs(nextTarget.Position.Z-481)<8 and math.abs(nextTarget.Position.Y-95)<8 then break end
 if nextTarget.Position.Y-previousTarget.Position.Y>8 and flatDistance(previousTarget.Position,nextTarget.Position)<6 then break end
 if legHasDrop(previousTarget.Target,nextTarget.Target,offset,character)then break end
 if crossesLadderClimb(previousTarget.Target,nextTarget.Target)then break end
@@ -8872,17 +8874,12 @@ local jumpPoint=path[i-1]and path[i-1].Position or H.root().Position
 local handled=false
 if(kind=='Jump'or kind=='Jump1')and w.Position.Y-H.root().Position.Y>22 then
 local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
-report.ClimbFindOk=okFind
-report.ClimbShelf=tostring(shelf)
-report.ClimbPlateau=tostring(plateau)
 if okFind and shelf and plateau then
-local okClimb,climbErr=pcall(function()
+local okClimb=pcall(function()
 tweenJump(shelf,character,jumpPoint)
 tweenJump(plateau,character,shelf)
 tweenJump(w.Position,character,plateau)
 end)
-report.ClimbOk=okClimb
-report.ClimbErr=tostring(climbErr)
 if okClimb then
 report.ClimbSteps=(report.ClimbSteps or 0)+1
 report.Jumps=(report.Jumps or 0)+1
@@ -8897,6 +8894,24 @@ report.Jumps=(report.Jumps or 0)+1
 i+=1
 end
 else
+local handledNormal=false
+if w.Position.Y-H.root().Position.Y>22 then
+local okFind,shelf,plateau=pcall(pepperClimbWaypoints,H.root().Position,w.Position,measureRootOffset(),character)
+if okFind and shelf and plateau then
+local okClimb=pcall(function()
+tweenJump(shelf,character,path[i-1]and path[i-1].Position or H.root().Position)
+tweenJump(plateau,character,shelf)
+tweenJump(w.Position,character,plateau)
+end)
+if okClimb then
+report.ClimbSteps=(report.ClimbSteps or 0)+1
+report.Jumps=(report.Jumps or 0)+1
+i+=1
+handledNormal=true
+end
+end
+end
+if not handledNormal then
 local stepFrom=path[i-1]and path[i-1].Position or H.root().Position
 local stepRise=w.Position.Y-H.root().Position.Y
 local stepFlat=flatDistance(H.root().Position,w.Position)
@@ -8919,6 +8934,7 @@ i+=1
 end
 if #group>0 then
 tweenRoute(group,character,true)
+end
 end
 end
 end
