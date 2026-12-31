@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-206-drop-jump-assist", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-207-ladder-drop-detect", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.206"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.207"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7997,6 +7997,20 @@ end
 local function legHasDrop(fromPoint,toPoint,offset,character)
 if toPoint.Y>=fromPoint.Y-3.5 then return false end
 local flat=flatDistance(fromPoint,toPoint)
+local scan=math.max(1,math.ceil(flat))
+floorParams.FilterDescendantsInstances=character and{character}or{}
+for i=0,scan do
+local t=i/scan
+local x=fromPoint.X+(toPoint.X-fromPoint.X)*t
+local z=fromPoint.Z+(toPoint.Z-fromPoint.Z)*t
+local origin=Vector3.new(x,fromPoint.Y+6,z)
+for _=1,3 do
+local hit=workspace:Raycast(origin,Vector3.new(0,-(origin.Y-(toPoint.Y-10)),0),floorParams)
+if not hit then break end
+if ladder(hit.Instance)then return true end
+origin=hit.Position-Vector3.new(0,.25,0)
+end
+end
 local count=math.max(1,math.ceil(flat/1.0))
 local prevY=nil
 for i=0,count do
