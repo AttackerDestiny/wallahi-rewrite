@@ -9685,6 +9685,20 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local function brakeOrClimb()
+local hum = getHumanoid()
+local r = getRootPart().Position
+local dir = Vector3.new(target.X - r.X, 0, target.Z - r.Z)
+if r.Y > target.Y + 2 then
+if dir.Magnitude > 0.01 then
+local mag = math.clamp(dir.Magnitude / 10, 0.1, 0.5)
+hum:Move(dir * (mag / dir.Magnitude), false)
+end
+else
+hum:MoveTo(target)
+disableJumpRequests()
+end
+end
 while true do
 local heartbeat
 if distanceTo(target, true) > 4 then
@@ -9693,8 +9707,7 @@ if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+brakeOrClimb()
 end
 continue
 end
@@ -9707,8 +9720,7 @@ if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+brakeOrClimb()
 end
 continue
 end
