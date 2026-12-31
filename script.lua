@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.246"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.247"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7741,7 +7741,7 @@ return true
 end
 return false
 end
-local function stopTween()
+local function stopTween(keepMove)
 local session=active
 active=nil
 if session then
@@ -7752,12 +7752,14 @@ if session.align then pcall(function()session.align:Destroy()end)end
 if session.orient then pcall(function()session.orient:Destroy()end)end
 if session.physics and restoreHumanoid()then pcall(H.wait)end
 end
+if not keepMove then
 local ok,hum=pcall(H.humanoid)
 if ok and hum then pcall(function() hum:Move(Vector3.zero,false) end) end
+end
 if state and state.tweenPathCleanup==stopTween then state.tweenPathCleanup=nil end
 end
 local function startTween(targetPoint,setPhysics)
-stopTween()
+stopTween(true)
 local root=H.root();local hum=H.humanoid()
 local align=Instance.new("AlignPosition")
 align.Name="WallahiTweenPathAlign"
@@ -8124,7 +8126,6 @@ end
 H.wait()
 end
 end
-hum:Move(Vector3.zero,false)
 if leftGround then
 report.Drops=(report.Drops or 0)+1
 report.DropFall={StartY=fallFrom,EndY=H.root().Position.Y,Seconds=fallStart and(H.clock()-fallStart)or 0}
@@ -8671,8 +8672,7 @@ end
 H.wait()
 end
 report.JumpMaxY=maxY
-hum:Move(Vector3.zero,false)
-stopTween()
+stopTween(true)
 end
 tweenClimbLeg=function(targetPoint,character)
 local start=H.root().Position
