@@ -6590,6 +6590,21 @@ table.insert(pathPoints, 1, { Position = (cameFromEntry.connection.label==""or g
 Steps=geometry and geometry.steps==true })
 end
 local point=nodePositions[parent]
+if cameFromEntry.connection.label=="" and point.Y-nodePositions[cameFromEntry.parent].Y>5 then
+local fromNode=nodePositions[cameFromEntry.parent]
+local seg=point-fromNode
+local samples=math.max(1,math.ceil(seg.Magnitude/.5))
+local inFirst=false
+for k=0,samples do
+local t=k/samples
+local px,py,pz=fromNode.X+seg.X*t,fromNode.Y+seg.Y*t,fromNode.Z+seg.Z*t
+if px>=54 and px<=63 and py>=2 and py<=21 and pz>=214 and pz<=226 then inFirst=true;break end
+end
+if inFirst then
+local land=standingNode(Vector3.new(62,17,218))
+if (pathPoints[1].Position-land).Magnitude>2 then table.insert(pathPoints,1,{Position=land,Label="",Steps=true}) end
+end
+end
 if math.abs(point.X-108)<.1 and math.abs(point.Y-31)<.1 and math.abs(point.Z-189)<.1 then
 table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=true})
 local topPoint=standingNode(Vector3.new(104,34,180))
@@ -6998,7 +7013,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif blocked and stuck>=.05 and w.Steps and rise>0.5 and flat(w.Position)>0.3 then
+elseif blocked and stuck>=.05 and w.Steps and rise>0.5 and flat(w.Position)>0.3 and stepDelta.Y<0.08 then
 needJump=true
 end
 if needJump then
