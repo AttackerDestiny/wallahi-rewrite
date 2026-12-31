@@ -1808,7 +1808,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.247"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.248"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -7207,7 +7207,7 @@ if grounded and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif w.Steps and rise>0.5 and flat(w.Position)>0.3 and stepDelta.Y<0.08 and ((blocked and stuck>=.03) or progressStall>=.06) then
+elseif rise>0.15 and flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06) then
 needJump=true
 end
 if needJump then
@@ -7839,8 +7839,11 @@ check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path')
 if hum.FloorMaterial~=Enum.Material.Air then
 local ok,currentState=pcall(function()return hum:GetState()end)
+if ok and currentState==Enum.HumanoidStateType.Landed then
+pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+return true
+end
 if not ok or(currentState~=Enum.HumanoidStateType.Physics
-and currentState~=Enum.HumanoidStateType.Landed
 and currentState~=Enum.HumanoidStateType.GettingUp
 and currentState~=Enum.HumanoidStateType.Jumping
 and currentState~=Enum.HumanoidStateType.Freefall)then return true end
@@ -8637,6 +8640,10 @@ local root=H.root().Position
 if root.Y>maxY then maxY=root.Y end
 local grounded=hum.FloorMaterial~=Enum.Material.Air
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
+if grounded and state==Enum.HumanoidStateType.Landed then
+pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+state=Enum.HumanoidStateType.Running
+end
 local settled=grounded and state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Landed
 if settled and flatDistance(root,landing)<=2.2 and math.abs(root.Y-landing.Y)<=2.0 then break end
 report.SteerTarget=tostring(landing)
