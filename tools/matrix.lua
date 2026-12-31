@@ -106,6 +106,7 @@ local okAll, errAll = pcall(function()
                         local prepRes = ""
                         local rp = rootPos()
                         if not rp or (rp - startPos).Magnitude > 8 then
+                            local t0 = os.clock()
                             local done = false
                             local co = task.spawn(function()
                                 local ok, r = pcall(function() return WallahiGoTo(startPos, "Prep") end)
