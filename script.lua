@@ -8098,9 +8098,13 @@ end
 end
 if (root-lastPosition).Magnitude>=.05 then lastPosition=root;lastProgress=H.clock()end
 local still=H.clock()-lastProgress
-if still>=.05 and H.clock()>=nextJumpAt then
+if still>=.05 then
 local tHum=H.humanoid()
-if tHum and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=.10) then
+if not report.TweenStallDebug then
+local okS,st=pcall(function()return tHum:GetState()end)
+report.TweenStallDebug=tostring(tHum.FloorMaterial).."/"..tostring(okS and st or "?").."/dy="..string.format("%.2f",desired.Y-root.Y).."/jump="..tostring(tHum.Jump)
+end
+if H.clock()>=nextJumpAt and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=.10) then
 if moveVector.Magnitude>.05 then tHum:Move(moveVector*(1/moveVector.Magnitude),false)end
 tHum.Jump=true
 report.TweenJumps=(report.TweenJumps or 0)+1
