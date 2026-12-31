@@ -7917,8 +7917,10 @@ local lastStallPosition=nil
 local dropSkip={}
 local mover=H.humanoid()
 while targetIndex<=#targets do
+report.Phase='group-check'
 local humNow=H.humanoid()
 if humNow.FloorMaterial==Enum.Material.Air or type(humNow.GetState)=='function'and(humNow:GetState()==Enum.HumanoidStateType.Freefall or humNow:GetState()==Enum.HumanoidStateType.Jumping)then
+report.Phase='air-recover'
 stopTween()
 humNow:Move(Vector3.zero,false)
 local airDeadline=H.clock()+12
@@ -7957,9 +7959,11 @@ end
 H.wait()
 end
 end
+report.Phase='group-setup'
 local firstTarget=targets[targetIndex]
 local currentRoot=H.root().Position
 if firstTarget and crossesLadderClimb(currentRoot,firstTarget.Target)then
+report.Phase='climb'
 tweenClimbLeg(firstTarget.Target,character)
 report.Waypoint=firstTarget.Index or report.Waypoint
 report.WaypointTarget=tostring(firstTarget.Position)
@@ -8007,6 +8011,7 @@ end
 end
 local finalTarget=routeTargets[#routeTargets]
 report.TweenTarget=tostring(finalTarget.Target)
+report.Phase='plan-route'
 local surface,marks=buildRoute(H.root().Position,routeTargets,offset,character,replans>0)
 if #surface==0 then error('No owned game platform beneath tween route',0) end
 local stride=TWEEN_SAMPLE_STEP
@@ -8016,6 +8021,8 @@ local lookaheadSteps=math.max(1,math.ceil(math.max(1,liveSpeed()*TWEEN_LOOKAHEAD
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
 local nextJumpAt=0
+report.Phase='tween-run'
+report.TweenStallDebug=nil
 local cursor=1
 local reached=0
 local ok=false
@@ -8102,7 +8109,7 @@ if still>=.05 then
 local tHum=H.humanoid()
 if not report.TweenStallDebug then
 local okS,st=pcall(function()return tHum:GetState()end)
-report.TweenStallDebug=tostring(tHum.FloorMaterial).."/"..tostring(okS and st or "?").."/dy="..string.format("%.2f",desired.Y-root.Y).."/jump="..tostring(tHum.Jump)
+report.TweenStallDebug=tostring(report.Phase)..":"..tostring(tHum.FloorMaterial).."/"..tostring(okS and st or "?").."/dy="..string.format("%.2f",desired.Y-root.Y).."/jump="..tostring(tHum.Jump)
 end
 if H.clock()>=nextJumpAt and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=.10) then
 if moveVector.Magnitude>.05 then tHum:Move(moveVector*(1/moveVector.Magnitude),false)end
