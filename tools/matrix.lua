@@ -146,6 +146,7 @@ local okAll, errAll = pcall(function()
                             local maxY = lastPos and lastPos.Y or 0
                             local backMove = 0
                             local backEvents = 0
+                            local backDetails = {}
                             local backActive = false
                             local stallDetails = {}
                             local conn = hb:Connect(function()
@@ -208,6 +209,9 @@ local okAll, errAll = pcall(function()
                                                     if not backActive then
                                                         backEvents += 1
                                                         backActive = true
+                                                        if #backDetails < 8 then
+                                                            backDetails[#backDetails + 1] = string.format("B%.2f@(%.1f,%.1f,%.1f)d=(%.2f,%.2f,%.2f)t=(%.1f,%.1f,%.1f)", os.clock() - t0, p.X, p.Y, p.Z, delta.X, delta.Y, delta.Z, target.X, target.Y, target.Z)
+                                                        end
                                                     end
                                                 else
                                                     backActive = false
@@ -260,11 +264,11 @@ local okAll, errAll = pcall(function()
                             local avgFPS = sumDt > 0 and frames / sumDt or 0
                             local endDist = p and (p - finishPos).Magnitude or -1
                             local ok = (not timedOut) and result[1] == true
-                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d maxGap=%.3f gapStalls=%d maxGapAt=%s backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f enter=%s find=%s plan=%s %s",
+                            add(string.format("CASE n=%d tag=%s route=%s dir=%s mode=%s fps=%d ok=%s res=%s elapsed=%.2f maxStill=%.3f stalls=%d maxGap=%.3f gapStalls=%d maxGapAt=%s backMove=%.2f backEvents=%d avgFPS=%.1f method=%s methodOk=%s endDist=%.2f endY=%.2f maxY=%.2f prepTime=%.2f enter=%s find=%s plan=%s %s %s",
                                 caseIndex, tag, routeName, dir, mode, fps, tostring(ok),
                                 tostring(timedOut and "TIMEOUT" or result[2]), elapsed, maxStill, stalls,
                                 maxGap, gapStalls, maxGapAt, backMove, backEvents, avgFPS, method, tostring(expectedOk), endDist,
-                                p and p.Y or -1, maxY, prepTime, tostring(rep and rep.EnterSeconds), tostring(rep and rep.FindSeconds), tostring(rep and rep.TweenPlanSeconds), table.concat(stallDetails, " ")))
+                                p and p.Y or -1, maxY, prepTime, tostring(rep and rep.EnterSeconds), tostring(rep and rep.FindSeconds), tostring(rep and rep.TweenPlanSeconds), table.concat(stallDetails, " "), table.concat(backDetails, " ")))
                         end
                         doneCases += 1
                         if doneCases >= maxCases then break end
