@@ -1306,7 +1306,7 @@ local wallahiStartupCheckpoint = (function()
 local started = os.clock()
 local lastYield = started
 local finished = false
-local progress = {Build = "visible-walk-191-shortcut-straight-guard", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
+local progress = {Build = "visible-walk-192-tween-ahead-report", Stage = "modules", Yields = 0, StartedAt = started, Complete = false}
 _G.WallahiStartup = progress
 if type(getgenv) == "function"then getgenv().WallahiStartup = progress end
 return function(stage, complete)
@@ -1793,7 +1793,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.191"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.192"
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -8220,7 +8220,8 @@ while reached<#routeTargets do
 local nt=routeTargets[reached+1]
 if flatDistance(root,nt.Target)<=nt.Radius and math.abs(root.Y-nt.Target.Y)<=3.5 then
 reached+=1
-mark(nt)
+local nextT=routeTargets[math.min(#routeTargets,reached+1)]
+if nextT then mark(nextT) end
 if reached==#routeTargets then ok=true;break end
 else break end
 end
@@ -8244,7 +8245,8 @@ local ni=reached+1
 local markIndex=marks and marks[ni]
 if markIndex and cursor>=markIndex then
 reached+=1
-mark(routeTargets[reached])
+local nextT=routeTargets[math.min(#routeTargets,reached+1)]
+if nextT then mark(nextT) end
 if reached==#routeTargets then ok=true end
 else break end
 end
