@@ -8034,6 +8034,8 @@ local dropSign=1
 local dropGroundSince=nil
 local dropHops=0
 local nextDropHopAt=0
+local ledgeEdge=nil
+local ledgeEdgeAt=0
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
@@ -8044,9 +8046,14 @@ if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(En
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
 local pos=H.root().Position
 if flatDistance(pos,landing)<=8 and math.abs(pos.Y-landing.Y)<=6 then break end
-local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+if H.clock()>=ledgeEdgeAt then
+ledgeEdge=findDropEdge(pos,landing,offset,character)
+ledgeEdgeAt=H.clock()+.15
+end
+local aim=ledgeEdge and ledgeEdge.point or landing
+local dir=Vector3.new(aim.X-pos.X,0,aim.Z-pos.Z)
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
-hum:MoveTo(landing)
+hum:MoveTo(aim)
 if H.clock()>=nextDropHopAt then
 if dropHops>=3 then return false end
 dropHops+=1
