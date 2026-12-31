@@ -9687,30 +9687,57 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local lastFlat = distanceTo(target, true)
+local lastProgressAt = os.clock()
+local lastJumpAt = -10
+local function grounded()
+local hum = getHumanoid()
+if hum.FloorMaterial == Enum.Material.Air then return false end
+local okState, currentState = pcall(function() return hum:GetState() end)
+if okState and (currentState == Enum.HumanoidStateType.Freefall or currentState == Enum.HumanoidStateType.Jumping) then return false end
+return true
+end
+local function climbStep()
+local hum = getHumanoid()
+local rootPos = getRootPart().Position
+local dx, dz = target.X - rootPos.X, target.Z - rootPos.Z
+local flat = math.sqrt(dx * dx + dz * dz)
+hum:MoveTo(target)
+if not grounded() then return end
+if flat < lastFlat - 0.08 then
+lastFlat = flat
+lastProgressAt = os.clock()
+end
+if target.Y - rootPos.Y > 3 and os.clock() - lastJumpAt > 0.5 then
+if flat <= 9.8 or os.clock() - lastProgressAt > 0.25 then
+lastJumpAt = os.clock()
+lastProgressAt = os.clock()
+disableJumpRequests()
+end
+end
+end
 while true do
 local heartbeat
-if distanceTo(target, true) > 4 then
+if distanceTo(target, true) > 4 or not grounded() then
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+climbStep()
 end
 continue
 end
 break
 end
 local y = target.Y
-if math.abs(getRootPart().Position.Y - y) > 2 then
+if math.abs(getRootPart().Position.Y - y) > 2 or not grounded() then
 heartbeat = RunService.Heartbeat
 if heartbeat:Wait() then
 if os.clock() - now > 6 or getHumanoid().Health == 0 then
 error("return", 0)
 else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
+climbStep()
 end
 continue
 end
