@@ -6734,6 +6734,7 @@ table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=tru
 local topPoint=standingNode(Vector3.new(104,34,180))
 if (standingNode(nodePositions[cameFromEntry.parent])-topPoint).Magnitude>2 then
 table.insert(pathPoints,1,{Position=topPoint,Label="",Steps=true})
+table.insert(pathPoints,1,{Position=standingNode(Vector3.new(93,17,180)),Label="",Steps=true})
 end
 end
 parent = cameFromEntry.parent
