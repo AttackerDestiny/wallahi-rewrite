@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "365"
+local WALLAHI_VERSION = "366"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8581,6 +8581,13 @@ end
 if ok then break end
 local targetIndexAhead=math.min(#surface,cursor+currentLookahead)
 local desired=surface[targetIndexAhead]or finalTarget.Target
+do
+local finalStraight=routeTargets[#routeTargets]
+if finalStraight and flatDistance(root,finalStraight.Target)<=9 and math.abs(root.Y-finalStraight.Target.Y)<=2.5 then
+local direct=buildSurfacePoints(root,finalStraight.Target,offset,character)
+if #direct>0 and polylineClear(direct,offset,character) and corridorGateClear(direct) then desired=finalStraight.Target end
+end
+end
 local liveFloor=floorSampleAt(desired.X,desired.Z,desired.Y,offset,character)
 if liveFloor then
 desired=Vector3.new(desired.X,liveFloor,desired.Z)
