@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "399"
+local WALLAHI_VERSION = "400"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7239,7 +7239,23 @@ continue
 end
 local h=H.humanoid()
 if brakeActive and brakeBase then h.WalkSpeed=brakeBase;brakeActive=false end
-pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiWalkAir"); if bv then bv:Destroy() end end)
+do
+local rootStart=H.root()
+local bvStart=rootStart:FindFirstChild("WallahiWalkAir")
+if not directed and h.FloorMaterial==Enum.Material.Air then
+local adStart=Vector3.new(w.Position.X-rootStart.Position.X,0,w.Position.Z-rootStart.Position.Z)
+if adStart.Magnitude>.2 then
+if not bvStart then
+bvStart=Instance.new("BodyVelocity")
+bvStart.Name="WallahiWalkAir"
+bvStart.MaxForce=Vector3.new(60000,0,60000)
+bvStart.P=12500
+bvStart.Parent=rootStart
+end
+bvStart.Velocity=(adStart/adStart.Magnitude)*math.min(h.WalkSpeed or 16,math.max(2,adStart.Magnitude*5))
+elseif bvStart then bvStart:Destroy() end
+elseif bvStart then bvStart:Destroy() end
+end
 local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
