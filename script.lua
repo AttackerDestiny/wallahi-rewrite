@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "397"
+local WALLAHI_VERSION = "398"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7304,7 +7304,7 @@ if grounded then groundedAt=now end
 do
 local rootAir=H.root()
 local bvAir=rootAir:FindFirstChild("WallahiWalkAir")
-if not directed and not grounded and rootAir.AssemblyLinearVelocity.Y < -0.4 then
+if not directed and not grounded and not climbing then
 local ad=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
 local airSpeed=h.WalkSpeed or 16
 if ad.Magnitude>.2 then
