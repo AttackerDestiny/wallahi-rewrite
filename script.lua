@@ -7200,7 +7200,7 @@ if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.Ju
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
 if w.Steps then return h.FloorMaterial~=Enum.Material.Air and (H.root().Position-w.Position).Magnitude<=2 end
-if i==#path then return (H.root().Position-w.Position).Magnitude<=1.0 end
+if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
 if flat(w.Position)>5 then return false end
 if flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=4 then return true end
 local nextPoint=path[math.max(i+1,skip)]
@@ -7306,16 +7306,6 @@ if not directed and not (grounded and h.Jump==true) then
 if finalApproach then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 h:Move(fdir*(finalMag/math.max(fdir.Magnitude,.01)),false)
-elseif not grounded then
-local adir=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
-local ad=adir.Magnitude
-if ad>.05 then
-local speed=math.max(h.WalkSpeed or 16,8)
-local mag=math.clamp(ad/6,.15,1)
-h:Move(adir*(mag/math.max(ad,.01)),false)
-else
-h:Move(Vector3.zero,false)
-end
 else
 h:MoveTo(aim);commanded=now
 end
@@ -9823,14 +9813,7 @@ lastTick = clk
 if grounded then
 hum:MoveTo(target)
 else
-local adir = Vector3.new(target.X-rootPos.X, 0, target.Z-rootPos.Z)
-local ad = adir.Magnitude
-if ad > .05 then
-local mag = math.clamp(ad/6, .2, 1)
-hum:Move(adir*(mag/math.max(ad, .01)), false)
-else
-hum:Move(Vector3.zero, false)
-end
+hum:MoveTo(target)
 end
 if grounded and not climbing and not hum.Jump and clk - lastJumpAt >= .3 then
 local rise = target.Y - rootPos.Y
