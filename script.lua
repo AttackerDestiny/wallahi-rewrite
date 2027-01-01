@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "374"
+local WALLAHI_VERSION = "375"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7308,7 +7308,7 @@ previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
 if i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05 then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
-if blocked or stuck>0 or finalLip then
+if blocked or stuck>0 or finalLip or frameDt<0.06 then
 h:MoveTo(w.Position);commanded=now
 else
 h:Move(fdir*(0.75/math.max(fdir.Magnitude,.01)),false)
