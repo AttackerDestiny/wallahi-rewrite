@@ -1,4 +1,4 @@
--- Wallahi cooperative startup scheduler
+﻿-- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
 do
@@ -3454,7 +3454,7 @@ ImageButton2.Parent = ScrollingFrame4
 local text2 = nil
 local textColor3 = nil
 for _, child in ipairs(cell:GetChildren()) do
-if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "├ó╦£┬ó├»┬╕┬Å") then
+if not (child.Name ~= "LevelPart" or child.SurfaceGui.TextLabel.Text == "â”œÃ³â•¦Â£â”¬Ã³â”œÂ»â”¬â••â”¬Ã…") then
 local textLabel = child.SurfaceGui.TextLabel
 text2 = textLabel.Text
 textColor3 = textLabel.TextColor3
@@ -3479,7 +3479,7 @@ local TextLabel4 = Instance.new("TextLabel")
 TextLabel4.Name = "Gifted"
 TextLabel4.BackgroundTransparency = 1
 TextLabel4.Font = Enum.Font.GothamBold
-TextLabel4.Text = "├ó╦£ΓÇª"
+TextLabel4.Text = "â”œÃ³â•¦Â£Î“Ã‡Âª"
 TextLabel4.TextColor3 = Color3.fromRGB(255, 229, 0)
 TextLabel4.TextSize = 15
 TextLabel4.TextStrokeTransparency = 0
@@ -5588,7 +5588,7 @@ if not (not enable or connections:Get("alert")) then
 connections:Add("alert", localPlayer.PlayerGui.ScreenGui.Alerts.ChildAdded:Connect(function(child)
 RunService.Heartbeat:Wait()
 local text = child.Text
-if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "├░┼╕ΓÇô┬¿├»┬╕┬Å")) then
+if not (not state.disconnect and cfg.webhook.enabled) or not cfg.webhook.stickers or cfg.webhook.url == "" or not string.find(text, "Sticker") or not (not string.find(text, "Sticker Sprout") and not string.find(text, "Sticker Stacker") and not string.find(text, "Ticket (from Hidden Sticker)") and not string.find(text, "Badge") and not string.find(text, "Oh!") and not string.find(text, "â”œâ–‘â”¼â••Î“Ã‡Ã´â”¬Â¿â”œÂ»â”¬â••â”¬Ã…")) then
 if not cfg.beesmas.gummybeacon or not string.find(text, "Sights set on") then
 local now, now2, text2, ticketAmount, stats, secondDiceField, time, firstDiceField
 if not cfg.autoquest.dupedtokens or not string.find(text, "Science Bear") then
@@ -31453,8 +31453,8 @@ for _, child in ipairs(beeSelectScreen.ButtonFrame:GetChildren()) do
 if not (not string.find(child.Name, "Button") or not child.Visible) then
 local text = child.Text1.Text
 local beeLevel = tonumber(string.match(text, "%d+")) or 1
-local isGifted = string.find(text, "├ó╦£ΓÇª", 1, true) ~= nil
-local beeName = string.gsub(string.gsub(string.gsub(text, "├ó╦£ΓÇª ", ""), " %(Lvl %d+%)", ""), " Bee", "")
+local isGifted = string.find(text, "â”œÃ³â•¦Â£Î“Ã‡Âª", 1, true) ~= nil
+local beeName = string.gsub(string.gsub(string.gsub(text, "â”œÃ³â•¦Â£Î“Ã‡Âª ", ""), " %(Lvl %d+%)", ""), " Bee", "")
 local v138 = rbc[string.lower(cfg.rbc.preset) .. "bees"][beeName]
 local hasBeequip = string.find(child.Text2.Text, "Beequip: None") == nil
 local hasMutation = string.find(child.Text2.Text, "Mutation: None") == nil
@@ -35252,7 +35252,7 @@ local originalUpdateAppearance = nil
 originalUpdateAppearance = hookfunction(updateAppearance, newcclosure(function(row)
 originalUpdateAppearance(row)
 if not (not row.Gui or not row.Gui.Parent or not row.File) then
-row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [├ó┬¡┬É" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
+row.Gui.TypeName.Text = row.File:GetTypeDef().DisplayName .. " [â”œÃ³â”¬Â¡â”¬Ã‰" .. math.round(row.File.Q * 5 * 100) / 100 .. "]"
 end
 end))
 tokenFilter.list[updateAppearance] = true
