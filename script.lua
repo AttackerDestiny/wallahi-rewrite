@@ -6734,6 +6734,7 @@ table.insert(pathPoints,1,{Position=Vector3.new(102.8,35,185),Label="",Steps=tru
 local topPoint=standingNode(Vector3.new(104,34,180))
 if (standingNode(nodePositions[cameFromEntry.parent])-topPoint).Magnitude>2 then
 table.insert(pathPoints,1,{Position=topPoint,Label="",Steps=true})
+table.insert(pathPoints,1,{Position=standingNode(Vector3.new(93,17,180)),Label="",Steps=true})
 end
 end
 parent = cameFromEntry.parent
@@ -7227,7 +7228,12 @@ h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;repo
 end
 end
 local rise=w.Position.Y-position.Y
-if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
+local climbing=false
+if type(h.GetState)=='function' then
+local okState,currentState=pcall(function() return h:GetState() end)
+climbing=okState and currentState==Enum.HumanoidStateType.Climbing
+end
+if not earlyNext and grounded and not h.Jump and not climbing and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
