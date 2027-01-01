@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "369"
+local WALLAHI_VERSION = "370"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7269,7 +7269,7 @@ if not earlyNext and grounded and not climbing and not h.Jump and now>=nextHopAt
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif (rise>4.5 and flat(w.Position)<6 and not finalSlow) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=(finalSlow and .3 or .06))) then
+elseif (rise>4.5 and flat(w.Position)<6 and not finalSlow) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=(finalSlow and .3 or .03)) or progressStall>=(finalSlow and .3 or .06))) then
 needJump=true
 end
 if needJump then
@@ -7292,7 +7292,8 @@ previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
 if i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05 then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
-h:Move(fdir*(0.45/math.max(fdir.Magnitude,.01)),false)
+local capMag=(blocked or stuck>0) and 0.75 or 0.45
+h:Move(fdir*(capMag/math.max(fdir.Magnitude,.01)),false)
 else
 h:MoveTo(aim);commanded=now
 end
