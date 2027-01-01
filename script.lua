@@ -1,4 +1,4 @@
-﻿-- Wallahi cooperative startup scheduler
+-- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
 do
