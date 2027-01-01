@@ -7254,7 +7254,16 @@ local curDist=(position-w.Position).Magnitude
 if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
-local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
+local finalApproach=false
+local finalMag=1
+if not directed and i==#path and grounded and flat(w.Position)<=6 and flat(w.Position)>.05 then
+finalApproach=true
+local remaining=flat(w.Position)
+local speed=math.max(h.WalkSpeed or 16,8)
+local frame=math.clamp(report.FrameInterval or .05,.016,.15)
+finalMag=math.clamp(remaining/(speed*math.max(.06,frame*2.2)),.12,1)
+end
+local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*finalMag)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
 if earlyNext then
 if grounded and flat(earlyTarget)<=2.5 and math.abs(position.Y-earlyTarget.Y)<=4 then break end
@@ -7269,11 +7278,11 @@ local rise=w.Position.Y-position.Y
 local wallHit,ladderHit=walkObstacleAhead(position,aim,character,5)
 local wallAhead=wallHit and not ladderHit
 local ladderAhead=wallHit and ladderHit
-if not earlyNext and grounded and not climbing and not h.Jump and now>=nextHopAt then
+if not earlyNext and grounded and not climbing and not h.Jump and not finalApproach and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) or (wallAhead and rise>2.5) then needJump=true end
-elseif (wallAhead and rise>3.5) or (rise>4.5 and flat(w.Position)<6 and not ladderAhead) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06)) then
+elseif (rise>4.5 and flat(w.Position)<6 and not ladderAhead and not w.Steps) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.25)) then
 needJump=true
 end
 if needJump then
@@ -7294,13 +7303,9 @@ error('Native Atlas walking blocked')
 end
 previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
-if i==#path and grounded and flat(w.Position)<=6 and flat(w.Position)>.05 then
-local remaining=flat(w.Position)
-local speed=math.max(h.WalkSpeed or 16,8)
-local frame=math.clamp(report.FrameInterval or .05,.016,.15)
-local mag=math.clamp(remaining/(speed*math.max(.06,frame*2.2)),.12,1)
+if finalApproach then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
-h:Move(fdir*(mag/math.max(fdir.Magnitude,.01)),false)
+h:Move(fdir*(finalMag/math.max(fdir.Magnitude,.01)),false)
 else
 h:MoveTo(aim);commanded=now
 end
@@ -9807,7 +9812,7 @@ if moveStep >= .04 then lastPos = rootPos end
 lastTick = clk
 if grounded and not climbing and not hum.Jump and clk - lastJumpAt >= .3 then
 local rise = target.Y - rootPos.Y
-local wd = wallDistance(rootPos, 1.4)
+local wd = wallDistance(rootPos, 3.2)
 if (wd and rise > 1.0) or (blockedNow and rise > .5) then
 lastJumpAt = clk
 disableJumpRequests()
