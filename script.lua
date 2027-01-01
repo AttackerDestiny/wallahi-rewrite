@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "385"
+local WALLAHI_VERSION = "386"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7269,6 +7269,13 @@ local rootWalk=H.root().Position
 local groundedTop=h.FloorMaterial~=Enum.Material.Air
 if earlyTarget and not earlyNext and not directed and groundedTop and not h.Jump and flat(earlyTarget)>=10.5 and flat(earlyTarget)<=13.5 then earlyNext=true;report.EarlyNextJump=true end
 local aim=earlyTarget and earlyNext and earlyTarget or w.Position
+local dropCarry=false
+if not directed and nextW and h.FloorMaterial==Enum.Material.Air and w.Position.Y<rootWalk.Y-2 then
+local nd=Vector3.new(nextW.Position.X-rootWalk.X,0,nextW.Position.Z-rootWalk.Z)
+local wd=Vector3.new(w.Position.X-rootWalk.X,0,w.Position.Z-rootWalk.Z)
+if nd.Magnitude>.5 and (wd.Magnitude<=2.5 or wd.X*nd.X+wd.Z*nd.Z<0) then aim=nextW.Position;dropCarry=true end
+end
+report.SteerTarget=tostring(aim)
 local direction=aim-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
 local dMag=direction.Magnitude
@@ -7334,7 +7341,7 @@ end
 end
 end
 end
-if not directed and i==#path and grounded and not (finalSlow and finalLip) then
+if not directed and i==#path and grounded then
 local brakeD=flat(w.Position)
 if brakeD>.05 and brakeD<=brakeDist then finalScale=math.clamp((brakeD-1.0)/brakeDist,.08,1) end
 end
