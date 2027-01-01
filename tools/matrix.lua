@@ -1,4 +1,4 @@
-﻿local lines = {}
+local lines = {}
 local function writeAll()
     pcall(writefile, "matrix_result.txt", table.concat(lines, "\n"))
 end
