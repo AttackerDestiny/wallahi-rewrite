@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "398"
+local WALLAHI_VERSION = "399"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7296,15 +7296,17 @@ if glide and glide.tick()then stuck=0;stationarySamples=0;previous=H.root().Posi
 local position=H.root().Position
 local grounded=h.FloorMaterial~=Enum.Material.Air
 local climbing=false
+local stateNow=nil
 if type(h.GetState)=='function' then
 local okClimbState,climbState=pcall(function() return h:GetState() end)
-climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
+if okClimbState then stateNow=climbState;climbing=climbState==Enum.HumanoidStateType.Climbing end
 end
 if grounded then groundedAt=now end
 do
 local rootAir=H.root()
 local bvAir=rootAir:FindFirstChild("WallahiWalkAir")
-if not directed and not grounded and not climbing then
+local launching=rootAir.AssemblyLinearVelocity.Y>8 and (stateNow==Enum.HumanoidStateType.Jumping or stateNow==Enum.HumanoidStateType.Freefall)
+if not directed and not climbing and (not grounded or launching) then
 local ad=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
 local airSpeed=h.WalkSpeed or 16
 if ad.Magnitude>.2 then
