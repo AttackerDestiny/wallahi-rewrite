@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "394"
+local WALLAHI_VERSION = "395"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7239,6 +7239,7 @@ continue
 end
 local h=H.humanoid()
 if brakeActive and brakeBase then h.WalkSpeed=brakeBase;brakeActive=false end
+pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiWalkAir"); if bv then bv:Destroy() end end)
 local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
@@ -7300,6 +7301,24 @@ local okClimbState,climbState=pcall(function() return h:GetState() end)
 climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
 end
 if grounded then groundedAt=now end
+do
+local rootAir=H.root()
+local bvAir=rootAir:FindFirstChild("WallahiWalkAir")
+if not directed and not grounded then
+local ad=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
+local airSpeed=h.WalkSpeed or 16
+if ad.Magnitude>.2 then
+if not bvAir then
+bvAir=Instance.new("BodyVelocity")
+bvAir.Name="WallahiWalkAir"
+bvAir.MaxForce=Vector3.new(60000,0,60000)
+bvAir.P=12500
+bvAir.Parent=rootAir
+end
+bvAir.Velocity=(ad/ad.Magnitude)*math.min(airSpeed,math.max(2,ad.Magnitude*5))
+elseif bvAir then bvAir:Destroy() end
+elseif bvAir then bvAir:Destroy() end
+end
 if not directed and nextW and not grounded and w.Position.Y<position.Y-2 then
 local wd=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 local vel=H.root().AssemblyLinearVelocity
@@ -7406,6 +7425,7 @@ end
 assert((H.root().Position-(path.Destination or target)).Magnitude<=7,'Walking destination not reached')
 end)
 pcall(function() local hum=H.humanoid(); if hum and brakeActive and brakeBase then hum.WalkSpeed=brakeBase end end)
+pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiWalkAir"); if bv then bv:Destroy() end end)
 brakeActive=false
 finishGlide();desired=nil
 if attemptOk then break end
