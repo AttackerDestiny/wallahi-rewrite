@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "378"
+local WALLAHI_VERSION = "379"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7312,9 +7312,17 @@ local lipDir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 if lipDir.Magnitude>.05 then
 local lipUnit=lipDir/lipDir.Magnitude
 local lipDist=math.min(lipDir.Magnitude,3.0)
+local floorHit=workspace:Raycast(position,Vector3.new(0,-6,0),rp)
+if floorHit and floorHit.Position then
+for _,hy in ipairs({floorHit.Position.Y+0.35,floorHit.Position.Y+0.75,position.Y-0.8,position.Y,position.Y+0.8}) do
+local hit=workspace:Raycast(Vector3.new(position.X,hy,position.Z),lipUnit*lipDist,rp)
+if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break end
+end
+else
 for _,hy in ipairs({-0.8,0.0,0.8}) do
 local hit=workspace:Raycast(position+Vector3.new(0,hy,0),lipUnit*lipDist,rp)
 if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break end
+end
 end
 end
 end
@@ -7356,7 +7364,18 @@ error('Native Atlas walking blocked')
 end
 previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
+local finalBrake=finalSlow and not finalLip and grounded and flat(w.Position)<=3.2
+if finalBrake then
+local bd=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
+if bd.Magnitude>.05 then
+local bs=math.clamp((flat(w.Position)-1.2)/2,0.4,1)
+h:Move(bd*(bs/bd.Magnitude),false);commanded=now
+else
 h:MoveTo(aim);commanded=now
+end
+else
+h:MoveTo(aim);commanded=now
+end
 end
 end
 finishGlide();desired=nil
