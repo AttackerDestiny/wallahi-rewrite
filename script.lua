@@ -7211,6 +7211,11 @@ assert(now-begin<limit and now-started<180,'Walking waypoint timed out')
 if glide and glide.tick()then stuck=0;stationarySamples=0;previous=H.root().Position;last=now;commanded=now end
 local position=H.root().Position
 local grounded=h.FloorMaterial~=Enum.Material.Air
+local climbing=false
+if type(h.GetState)=='function' then
+local okClimbState,climbState=pcall(function() return h:GetState() end)
+climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
+end
 if grounded then groundedAt=now end
 if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
 local stepDelta=position-previous
@@ -7219,11 +7224,11 @@ local curDist=(position-w.Position).Magnitude
 if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
-local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
+local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
 if earlyNext then
 if grounded and flat(earlyTarget)<=2.5 and math.abs(position.Y-earlyTarget.Y)<=4 then break end
-if grounded and not h.Jump and now>=nextHopAt then
+if grounded and not h.Jump and not climbing and now>=nextHopAt then
 nextHopAt=now+.2
 local ed=earlyTarget-position;ed=Vector3.new(ed.X,0,ed.Z)
 if ed.Magnitude>.05 then h:Move(ed*(1/ed.Magnitude),false)end
@@ -7231,7 +7236,7 @@ h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;repo
 end
 end
 local rise=w.Position.Y-position.Y
-if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
+if not earlyNext and grounded and not climbing and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
