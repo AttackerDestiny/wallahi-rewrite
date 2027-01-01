@@ -1,9 +1,9 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
+local WALLAHI_VERSION = "362"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
-local WALLAHI_VERSION = "360"
 local function ensure(name, fn)
 if type(env[name]) ~= "function" then
 pcall(function() env[name] = fn end)
