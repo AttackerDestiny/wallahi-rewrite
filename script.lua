@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "387"
+local WALLAHI_VERSION = "388"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7317,7 +7317,7 @@ if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local brakeFrame=math.max(report.FrameInterval or frameDt,frameDt,1/60)
-local brakeDist=math.max(3.5,baseWalkSpeed*brakeFrame*1.4)
+local brakeDist=math.max(3.5,baseWalkSpeed*brakeFrame*2.2)
 local finalSlow=not directed and i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05
 local finalScale=1
 local finalLip=false
