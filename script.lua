@@ -3,6 +3,7 @@ if _G.loading then return end
 _G.loading = true
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
+local WALLAHI_VERSION = "361"
 local function ensure(name, fn)
 if type(env[name]) ~= "function" then
 pcall(function() env[name] = fn end)
@@ -1813,7 +1814,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.300"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or ("XiaoQuack v." .. WALLAHI_VERSION)
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
@@ -2743,6 +2744,12 @@ end)
 end
 local isOn = false
 local configTable = configSource and type(configSource) == "string" and cfg[configSource] or configSource
+local registerKey = configKey
+local registerTable = configTable
+if text == "Stop Everything" and (type(registerTable) ~= "table" or not registerKey) then
+registerKey = "stopeverything"
+registerTable = registerTable or { stopeverything = isOn }
+end
 if not (not configTable or not configTable[configKey]) then
 if not (not options or not options.Hook or (type(hookfunction)=="function" and type(isfunctionhooked)=="function" and type(restorefunction)=="function" and type(newcclosure)=="function")) then
 ui.Notify(text, "Your exploit does not support hooking functions")
@@ -2788,6 +2795,7 @@ ui.Notify(text, "No bee selected")
 else
 isOn = not isOn
 switch.Text = isOn and utf8.char(10003) or ""
+if type(registerTable) == "table" and registerKey then registerTable[registerKey] = isOn end
 if configSource then
 configTable[configKey] = isOn
 saveConfig()
@@ -2804,6 +2812,7 @@ switchApi.Set = function(newState)
 if configSource=="memorymatch"and configKey=="night"then newState=false end
 isOn = newState
 switch.Text = isOn and utf8.char(10003) or ""
+if type(registerTable) == "table" and registerKey then registerTable[registerKey] = isOn end
 if configSource then
 configTable[configKey] = isOn
 saveConfig()
@@ -2825,8 +2834,8 @@ switchApi.SetVisible = function(visible2)
 clone5.Visible = visible2
 end
 table.insert(fieldClones, { text, clone })
-wallahiRegisterControl(text,configKey,configTable,switch,function()
-assert(switch.Parent and configTable[configKey]==isOn,"Native checkbox changed")
+wallahiRegisterControl(text,registerKey,registerTable,switch,function()
+assert(switch.Parent and (type(registerTable)~="table" or registerTable[registerKey]==isOn),"Native checkbox changed")
 assert(switch.Text==(isOn and utf8.char(10003)or""),"Native checkbox disagrees")
 return isOn
 end,switchApi.Set)
