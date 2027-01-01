@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "373"
+local WALLAHI_VERSION = "374"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7261,8 +7261,8 @@ rp.RespectCanCollide=true
 local lipDir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 if lipDir.Magnitude>.05 then
 local lipUnit=lipDir/lipDir.Magnitude
-local lipDist=math.min(lipDir.Magnitude,2.8)
-for _,hy in ipairs({-1.6,-0.4}) do
+local lipDist=math.min(lipDir.Magnitude,3.0)
+for _,hy in ipairs({-0.8,0.0,0.8}) do
 local hit=workspace:Raycast(position+Vector3.new(0,hy,0),lipUnit*lipDist,rp)
 if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break end
 end
