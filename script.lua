@@ -8574,7 +8574,11 @@ end
 local finalStop=routeTargets[#routeTargets]
 if finalStop then
 local stopDistance=flatDistance(root,finalStop.Target)
+if activeGliderSpeedMode then
+terminalApproach=stopDistance<9 and math.clamp(stopDistance/9,0.12,1) or 1
+else
 terminalApproach=stopDistance<6 and math.clamp(stopDistance/6,0.25,1) or 1
+end
 else
 terminalApproach=1
 end
