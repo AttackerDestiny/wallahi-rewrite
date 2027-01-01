@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "376"
+local WALLAHI_VERSION = "377"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7137,21 +7137,71 @@ local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
 report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas walking route')
 do
+local char=H.character()
 local i=1
 while i<=#path-2 do
 local aT,bT,cT=path[i],path[i+1],path[i+2]
-local bLabel=bT.Label or''
-local cLabel=cT.Label or''
-if bLabel=='' and cLabel=='' then
+local aLabel,bLabel,cLabel=aT.Label or'',bT.Label or'',cT.Label or''
 local abx,abz=bT.Position.X-aT.Position.X,bT.Position.Z-aT.Position.Z
 local bcx,bcz=cT.Position.X-bT.Position.X,cT.Position.Z-bT.Position.Z
 local ab=math.sqrt(abx*abx+abz*abz)
 local bc=math.sqrt(bcx*bcx+bcz*bcz)
-if ab>.5 and bc>.5 and bc<=12 and math.abs(bT.Position.Y-cT.Position.Y)<=4 then
-local cosA=(abx*bcx+abz*bcz)/(ab*bc)
-if cosA<-.25 then table.remove(path,i+1) else i=i+1 end
-else i=i+1 end
-else i=i+1 end
+local cosA=ab>.01 and bc>.01 and (abx*bcx+abz*bcz)/(ab*bc) or 1
+if bLabel=='' and cLabel=='' and ab>.5 and bc>.5 and bc<=12 and math.abs(bT.Position.Y-cT.Position.Y)<=4 and cosA<-.25 then
+table.remove(path,i+1)
+else
+local smoothed=false
+if aLabel=='' and bLabel=='' and cLabel=='' and ab>.5 and bc>.5 and ab<=24 and bc<=32 and cosA<-.05 then
+local ux,uz=abx/ab,abz/ab
+local vx,vz=bcx/bc,bcz/bc
+local theta=math.acos(math.clamp(cosA,-1,1))
+local r=1.5
+local tangent=r*math.tan(theta/2)
+if ab>tangent+1 and bc>tangent+1 then
+local bx,bz=bT.Position.X,bT.Position.Z
+local bx1,bz1=bx-ux*tangent,bz-uz*tangent
+local cross=ux*vz-uz*vx
+local sign=cross>=0 and 1 or -1
+local lx,lz=sign*-uz,sign*ux
+local cx,cz=bx1+lx*r,bz1+lz*r
+local a0=math.atan2(bz1-cz,bx1-cx)
+local nstep=math.max(2,math.ceil(r*theta/1.35))
+local rp=RaycastParams.new()
+rp.FilterType=Enum.RaycastFilterType.Exclude
+rp.FilterDescendantsInstances={char}
+rp.RespectCanCollide=true
+local baseFloor=workspace:Raycast(Vector3.new(bx,bT.Position.Y+.5,bz),Vector3.new(0,-8,0),rp)
+local baseY=(baseFloor and baseFloor.Position.Y)or(bT.Position.Y-3)
+local pts={}
+local prevRoot=nil
+local okArc=baseFloor~=nil and baseFloor.Normal~=nil and baseFloor.Normal.Y>=.65
+if okArc then
+for k=0,nstep do
+local ang=a0+sign*theta*(k/nstep)
+local px,pz=cx+math.cos(ang)*r,cz+math.sin(ang)*r
+local roof=math.max(bT.Position.Y,cT.Position.Y)+8
+local hit=workspace:Raycast(Vector3.new(px,roof,pz),Vector3.new(0,-(roof-math.min(bT.Position.Y,cT.Position.Y)+16)),rp)
+if not hit or not hit.Normal or hit.Normal.Y<.65 or math.abs(hit.Position.Y-baseY)>6 then okArc=false;break end
+local rootPos=Vector3.new(px,hit.Position.Y+(bT.Position.Y-baseY),pz)
+if prevRoot then
+local d=rootPos-prevRoot
+local wall=workspace:Raycast(prevRoot+Vector3.new(0,1.8,0),d,rp)
+if wall and wall.Normal and math.abs(wall.Normal.Y)<.7 and (d.Magnitude>0.05) then okArc=false;break end
+end
+pts[#pts+1]={Position=rootPos,Label=''}
+prevRoot=rootPos
+end
+end
+if okArc and #pts>=2 then
+table.remove(path,i+1)
+for k,p in ipairs(pts)do table.insert(path,i+k,p)end
+i=i+#pts
+smoothed=true
+end
+end
+end
+if not smoothed then i=i+1 end
+end
 end
 end
 local from=H.root().Position
