@@ -7200,7 +7200,7 @@ if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.Ju
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
 if w.Steps then return h.FloorMaterial~=Enum.Material.Air and (H.root().Position-w.Position).Magnitude<=2 end
-if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
+if i==#path then return (H.root().Position-w.Position).Magnitude<=1.0 end
 if flat(w.Position)>5 then return false end
 if flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=4 then return true end
 local nextPoint=path[math.max(i+1,skip)]
@@ -7261,7 +7261,7 @@ finalApproach=true
 local remaining=flat(w.Position)
 local speed=math.max(h.WalkSpeed or 16,8)
 local frame=math.clamp(report.FrameInterval or .05,.016,.15)
-finalMag=math.clamp(remaining/(speed*math.max(.06,frame*2.2)),.12,1)
+finalMag=math.clamp(remaining/(speed*math.max(.06,frame*1.3)),.3,1)
 end
 local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*finalMag)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
@@ -7306,6 +7306,16 @@ if not directed and not (grounded and h.Jump==true) then
 if finalApproach then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 h:Move(fdir*(finalMag/math.max(fdir.Magnitude,.01)),false)
+elseif not grounded then
+local adir=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
+local ad=adir.Magnitude
+if ad>.05 then
+local speed=math.max(h.WalkSpeed or 16,8)
+local mag=math.clamp(ad/6,.15,1)
+h:Move(adir*(mag/math.max(ad,.01)),false)
+else
+h:Move(Vector3.zero,false)
+end
 else
 h:MoveTo(aim);commanded=now
 end
@@ -9810,9 +9820,21 @@ local speed = math.max(tonumber(hum.WalkSpeed) or 16, 8)
 local blockedNow = grounded and moveStep < math.max(.03, speed * math.min(frameDt, .1) * .25)
 if moveStep >= .04 then lastPos = rootPos end
 lastTick = clk
+if grounded then
+hum:MoveTo(target)
+else
+local adir = Vector3.new(target.X-rootPos.X, 0, target.Z-rootPos.Z)
+local ad = adir.Magnitude
+if ad > .05 then
+local mag = math.clamp(ad/6, .2, 1)
+hum:Move(adir*(mag/math.max(ad, .01)), false)
+else
+hum:Move(Vector3.zero, false)
+end
+end
 if grounded and not climbing and not hum.Jump and clk - lastJumpAt >= .3 then
 local rise = target.Y - rootPos.Y
-local wd = wallDistance(rootPos, 3.2)
+local wd = wallDistance(rootPos, 1.4)
 if (wd and rise > 1.0) or (blockedNow and rise > .5) then
 lastJumpAt = clk
 disableJumpRequests()
