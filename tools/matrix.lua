@@ -148,6 +148,8 @@ local okAll, errAll = pcall(function()
                             local backEvents = 0
                             local backDetails = {}
                             local backActive = false
+                            local pendingReport = _G.AtlasWalkReport
+                            local measuredReport = pendingReport
                             local stallDetails = {}
                             local t0 = os.clock()
                             local lastFpsCap = 0
@@ -198,6 +200,8 @@ local okAll, errAll = pcall(function()
                                         stillSince = nil
                                     end
                                     local rep = _G.AtlasWalkReport
+                                    if rep == pendingReport then rep = nil end
+                                    if rep ~= measuredReport then measuredReport = rep; backActive = false end
                                     if type(rep) == "table" and (rep.SteerTarget or rep.WaypointTarget) then
                                         local target = nil
                                         local okv, parsed = pcall(function()
