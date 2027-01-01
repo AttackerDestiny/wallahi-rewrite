@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "382"
+local WALLAHI_VERSION = "383"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7128,7 +7128,7 @@ local function run()
 local enterAt=H.clock()
 claim();H.begin();check()
 report.EnterSeconds=H.clock()-enterAt
-if not canonicalWalkSpeed then canonicalWalkSpeed=H.humanoid().WalkSpeed or 16 end
+if not canonicalWalkSpeed then canonicalWalkSpeed=math.max(H.humanoid().WalkSpeed or 16,50) end
 local baseWalkSpeed=canonicalWalkSpeed
 local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
 local attempts=0
