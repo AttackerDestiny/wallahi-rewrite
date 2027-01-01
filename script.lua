@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "386"
+local WALLAHI_VERSION = "387"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7269,12 +7269,6 @@ local rootWalk=H.root().Position
 local groundedTop=h.FloorMaterial~=Enum.Material.Air
 if earlyTarget and not earlyNext and not directed and groundedTop and not h.Jump and flat(earlyTarget)>=10.5 and flat(earlyTarget)<=13.5 then earlyNext=true;report.EarlyNextJump=true end
 local aim=earlyTarget and earlyNext and earlyTarget or w.Position
-local dropCarry=false
-if not directed and nextW and h.FloorMaterial==Enum.Material.Air and w.Position.Y<rootWalk.Y-2 then
-local nd=Vector3.new(nextW.Position.X-rootWalk.X,0,nextW.Position.Z-rootWalk.Z)
-local wd=Vector3.new(w.Position.X-rootWalk.X,0,w.Position.Z-rootWalk.Z)
-if nd.Magnitude>.5 and (wd.Magnitude<=2.5 or wd.X*nd.X+wd.Z*nd.Z<0) then aim=nextW.Position;dropCarry=true end
-end
 report.SteerTarget=tostring(aim)
 local direction=aim-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
@@ -7306,6 +7300,15 @@ local okClimbState,climbState=pcall(function() return h:GetState() end)
 climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
 end
 if grounded then groundedAt=now end
+if not directed and nextW and not grounded and w.Position.Y<position.Y-2 then
+local wd=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
+local vel=H.root().AssemblyLinearVelocity
+local vh=Vector3.new(vel.X,0,vel.Z)
+if wd.Magnitude<=2.8 or (vh.Magnitude>1 and wd.Magnitude>.1 and vh:Dot(wd)<0) then
+report.DropHandoffs=(report.DropHandoffs or 0)+1
+break
+end
+end
 if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
 local stepDelta=position-previous
 local stepFlat=Vector3.new(stepDelta.X,0,stepDelta.Z).Magnitude
