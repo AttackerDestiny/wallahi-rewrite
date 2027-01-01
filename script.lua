@@ -8932,8 +8932,10 @@ refreshStatus(report,'SHORTCUT: '..kind,true)
 stopTween()
 H.humanoid():Move(Vector3.zero,false)
 assert(type(H.handlers[kind])=='function','Atlas shortcut handler unavailable: '..kind)
+report.SteerTarget=tostring(w.Position)
 H.call(H.handlers[kind],w.Position);check()
 local h=H.humanoid();local untilLanded=H.clock()+8
+local nextFlight=path[i+1]and path[i+1].Position or w.Position
 local function nativeFlight()
 return h.FloorMaterial==Enum.Material.Air
 or type(character.FindFirstChild)=='function'and character:FindFirstChild('Glider')~=nil
@@ -8941,7 +8943,8 @@ or type(H.root().FindFirstChild)=='function'and H.root():FindFirstChild('Steerin
 end
 while nativeFlight()or type(h.GetState)=='function'and h:GetState()==Enum.HumanoidStateType.Landed do
 check();assert(H.clock()<untilLanded,'Native shortcut close or landing not confirmed')
-h:MoveTo(w.Position);H.wait()
+report.WaypointTarget=tostring(nextFlight);report.SteerTarget=tostring(nextFlight)
+h:MoveTo(nextFlight);H.wait()
 end
 report.ShortcutLandingConfirmed=true
 i+=1
