@@ -7207,6 +7207,12 @@ assert(now-begin<limit and now-started<180,'Walking waypoint timed out')
 if glide and glide.tick()then stuck=0;stationarySamples=0;previous=H.root().Position;last=now;commanded=now end
 local position=H.root().Position
 local grounded=h.FloorMaterial~=Enum.Material.Air
+local climbing=false
+if type(h.GetState)=='function' then
+local okClimbState,climbState=pcall(function() return h:GetState() end)
+climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
+end
+local frameNow2=now
 if grounded then groundedAt=now end
 if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
 local stepDelta=position-previous
@@ -7215,11 +7221,14 @@ local curDist=(position-w.Position).Magnitude
 if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
-local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
-if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
+local finalApproach=false
+if not directed and i==#path and grounded and flat(w.Position)<=4 and flat(w.Position)>.05 then finalApproach=true end
+local controlScale=finalApproach and 0.4 or 1
+local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*controlScale)
+if blocked then stuck+=frameDt;stationarySamples+=1 elseif climbing then stuck=0;stationarySamples=0 else stuck=0;stationarySamples=0 end
 if earlyNext then
 if grounded and flat(earlyTarget)<=2.5 and math.abs(position.Y-earlyTarget.Y)<=4 then break end
-if grounded and not h.Jump and now>=nextHopAt then
+if grounded and not h.Jump and not climbing and now>=nextHopAt then
 nextHopAt=now+.2
 local ed=earlyTarget-position;ed=Vector3.new(ed.X,0,ed.Z)
 if ed.Magnitude>.05 then h:Move(ed*(1/ed.Magnitude),false)end
@@ -7227,11 +7236,11 @@ h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;repo
 end
 end
 local rise=w.Position.Y-position.Y
-if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
+if not earlyNext and grounded and not climbing and not h.Jump and not finalApproach and now>=nextHopAt then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif (rise>4.5 and flat(w.Position)<6) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06)) then
+elseif (rise>4.5 and flat(w.Position)<6 and not w.Steps) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.25)) then
 needJump=true
 end
 if needJump then
@@ -7251,7 +7260,16 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) then h:MoveTo(aim);commanded=now end
+if not directed and not (grounded and h.Jump==true) then
+if finalApproach then
+local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
+h:Move(fdir*(0.4/math.max(fdir.Magnitude,.01)),false)
+elseif not grounded and flat(aim)<=1.2 and position.Y>=aim.Y-.5 then
+h:Move(Vector3.zero,false)
+else
+h:MoveTo(aim);commanded=now
+end
+end
 end
 finishGlide();desired=nil
 end
