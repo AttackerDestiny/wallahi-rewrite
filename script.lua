@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "361"
+local WALLAHI_VERSION = "363"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8595,7 +8595,11 @@ end
 local finalStop=routeTargets[#routeTargets]
 if finalStop then
 local stopDistance=flatDistance(root,finalStop.Target)
-terminalApproach=stopDistance<6 and math.clamp(stopDistance/6,0.25,1) or 1
+if activeGliderSpeedMode then
+terminalApproach=stopDistance<12 and math.clamp(stopDistance/12,0.12,1) or 1
+else
+terminalApproach=stopDistance<12 and math.clamp(stopDistance/12,0.35,1) or 1
+end
 else
 terminalApproach=1
 end
