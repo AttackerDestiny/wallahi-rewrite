@@ -114,7 +114,7 @@ local okAll, errAll = pcall(function()
                                 prepRes = tostring(r)
                                 done = true
                             end)
-                            local dl = t0 + 75
+                            local dl = t0 + (tonumber(cfgVal("preptimeout", "75")) or 75)
                             while not done and os.clock() < dl do task.wait(0.1) end
                             if not done then
                                 pcall(task.cancel, co)
@@ -297,4 +297,5 @@ if not okAll then
     add("FATAL " .. tostring(errAll))
 end
 add("END")
+
 
