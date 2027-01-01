@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "371"
+local WALLAHI_VERSION = "372"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7252,7 +7252,7 @@ if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local finalSlow=not directed and i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05
-local slowScale=finalSlow and 0.45 or 1
+local slowScale=finalSlow and 0.75 or 1
 local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*slowScale)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
 if earlyNext then
@@ -7295,7 +7295,7 @@ local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
 if blocked or stuck>0 then
 h:MoveTo(w.Position);commanded=now
 else
-h:Move(fdir*(0.45/math.max(fdir.Magnitude,.01)),false)
+h:Move(fdir*(0.75/math.max(fdir.Magnitude,.01)),false)
 end
 else
 h:MoveTo(aim);commanded=now
