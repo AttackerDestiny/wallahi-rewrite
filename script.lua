@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "365"
+local WALLAHI_VERSION = "367"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8332,6 +8332,32 @@ local function tweenRoute(targets,character,allowShortcut)
 local routeClock=H.clock()
 local offset=measureRootOffset()
 for _,t in ipairs(targets)do t.Target=surfacePoint(t.Position,offset) end
+do
+local i=1
+while i<=#targets-2 do
+local aT,bT,cT=targets[i],targets[i+1],targets[i+2]
+local bLabel=bT.Label or ''
+local cLabel=cT.Label or ''
+if bLabel=='' and cLabel=='' then
+local abx,abz=bT.Target.X-aT.Target.X,bT.Target.Z-aT.Target.Z
+local bcx,bcz=cT.Target.X-bT.Target.X,cT.Target.Z-bT.Target.Z
+local ab=math.sqrt(abx*abx+abz*abz)
+local bc=math.sqrt(bcx*bcx+bcz*bcz)
+if ab>.5 and bc>.5 and bc<=12 and math.abs(bT.Target.Y-cT.Target.Y)<=4 then
+local cosA=(abx*bcx+abz*bcz)/(ab*bc)
+if cosA < -0.25 then
+table.remove(targets,i+1)
+else
+i=i+1
+end
+else
+i=i+1
+end
+else
+i=i+1
+end
+end
+end
 local targetIndex=1
 local hopAttempts=0
 local replans=0
