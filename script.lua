@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "377"
+local WALLAHI_VERSION = "378"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9218,6 +9218,8 @@ local prefetchCannon=cfg.vars.cannon==true
 state.coopYield=true
 state.prefetchDebug={At=os.clock(),Done=false,Instance=state.instanceId,Duplicates=state.duplicates}
 getgenv().WallahiPrefetchDebug=state.prefetchDebug
+local h=getHumanoid()
+h:MoveTo(exit)
 local prefetchWorker=task.spawn(function()
 local ok,path=pcall(findPath,exit,to,prefetchCannon)
 local dbg=getgenv().WallahiPrefetchDebug
@@ -9237,8 +9239,6 @@ state.prefetchDebug.Took=os.clock()-state.prefetchDebug.At
 state.coopYield=false
 getgenv().WallahiPrefetchDebug=state.prefetchDebug
 end)
-local h=getHumanoid()
-h:MoveTo(exit)
 local reached=false
 local exitDeadline=os.clock()+6
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
