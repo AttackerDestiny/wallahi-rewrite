@@ -7114,6 +7114,35 @@ local parent=owner.Parent
 registry.Owner=parent and not parent.Cancelled and parent or nil
 end
 end
+local walkObstacleParams=RaycastParams.new()
+walkObstacleParams.FilterType=Enum.RaycastFilterType.Exclude
+walkObstacleParams.RespectCanCollide=true
+local function walkLadderPart(inst)
+if not inst or type(inst.IsA)~='function' then return false end
+if inst:IsA('TrussPart') then return true end
+local p=inst.Parent
+local misc=workspace.Decorations and workspace.Decorations:FindFirstChild('Misc')
+for _=1,3 do
+if not p then break end
+if p.Parent==misc and type(p.Name)=='string' and p.Name:match('^Ladder') then return true end
+p=p.Parent
+end
+return false
+end
+local function walkObstacleAhead(rootPos,aim,character,maxDist)
+walkObstacleParams.FilterDescendantsInstances=character and{character}or{}
+local d=Vector3.new(aim.X-rootPos.X,0,aim.Z-rootPos.Z)
+if d.Magnitude<.05 then return false,false end
+local unit=d/d.Magnitude
+local dist=math.min(d.Magnitude,maxDist or 5)
+for _,hy in ipairs({-1.6,-.4}) do
+local hit=workspace:Raycast(rootPos+Vector3.new(0,hy,0),unit*dist,walkObstacleParams)
+if hit and hit.Instance and hit.Normal and math.abs(hit.Normal.Y)<.65 then
+return true,walkLadderPart(hit.Instance)
+end
+end
+return false,false
+end
 local function run()
 local enterAt=H.clock()
 claim();H.begin();check()
@@ -7181,7 +7210,12 @@ end
 while not arrived()do
 local rootWalk=H.root().Position
 local groundedTop=h.FloorMaterial~=Enum.Material.Air
-if earlyTarget and not earlyNext and not directed and groundedTop and not h.Jump and flat(earlyTarget)>=10.5 and flat(earlyTarget)<=13.5 then earlyNext=true;report.EarlyNextJump=true end
+local climbingTop=false
+if type(h.GetState)=='function' then
+local okClimbTop,climbTop=pcall(function() return h:GetState() end)
+climbingTop=okClimbTop and climbTop==Enum.HumanoidStateType.Climbing
+end
+if earlyTarget and not earlyNext and not directed and groundedTop and not h.Jump and not climbingTop and flat(earlyTarget)>=10.5 and flat(earlyTarget)<=13.5 then earlyNext=true;report.EarlyNextJump=true end
 local aim=earlyTarget and earlyNext and earlyTarget or w.Position
 local direction=aim-rootWalk;direction=Vector3.new(direction.X,0,direction.Z)
 if directed then
@@ -7207,6 +7241,11 @@ assert(now-begin<limit and now-started<180,'Walking waypoint timed out')
 if glide and glide.tick()then stuck=0;stationarySamples=0;previous=H.root().Position;last=now;commanded=now end
 local position=H.root().Position
 local grounded=h.FloorMaterial~=Enum.Material.Air
+local climbing=false
+if type(h.GetState)=='function' then
+local okClimbState,climbState=pcall(function() return h:GetState() end)
+climbing=okClimbState and climbState==Enum.HumanoidStateType.Climbing
+end
 if grounded then groundedAt=now end
 if directed then report.JumpMaxY=math.max(report.JumpMaxY or position.Y,position.Y) end
 local stepDelta=position-previous
@@ -7215,11 +7254,11 @@ local curDist=(position-w.Position).Magnitude
 if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
-local blocked=grounded and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
+local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
 if earlyNext then
 if grounded and flat(earlyTarget)<=2.5 and math.abs(position.Y-earlyTarget.Y)<=4 then break end
-if grounded and not h.Jump and now>=nextHopAt then
+if grounded and not h.Jump and not climbing and now>=nextHopAt then
 nextHopAt=now+.2
 local ed=earlyTarget-position;ed=Vector3.new(ed.X,0,ed.Z)
 if ed.Magnitude>.05 then h:Move(ed*(1/ed.Magnitude),false)end
@@ -7227,11 +7266,14 @@ h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;repo
 end
 end
 local rise=w.Position.Y-position.Y
-if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
+local wallHit,ladderHit=walkObstacleAhead(position,aim,character,5)
+local wallAhead=wallHit and not ladderHit
+local ladderAhead=wallHit and ladderHit
+if not earlyNext and grounded and not climbing and not h.Jump and now>=nextHopAt then
 local needJump=false
 if directed then
-if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif (rise>4.5 and flat(w.Position)<6) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06)) then
+if rise>1.2 or (flat(w.Position)>2.2 and blocked) or (wallAhead and rise>2.5) then needJump=true end
+elseif (wallAhead and rise>3.5) or (rise>4.5 and flat(w.Position)<6 and not ladderAhead) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=.03) or progressStall>=.06)) then
 needJump=true
 end
 if needJump then
@@ -7251,7 +7293,18 @@ State=type(h.GetState)=='function'and tostring(h:GetState())or nil,Desired=tostr
 error('Native Atlas walking blocked')
 end
 previous=position;last=now
-if not directed and not (grounded and h.Jump==true) then h:MoveTo(aim);commanded=now end
+if not directed and not (grounded and h.Jump==true) then
+if i==#path and grounded and flat(w.Position)<=6 and flat(w.Position)>.05 then
+local remaining=flat(w.Position)
+local speed=math.max(h.WalkSpeed or 16,8)
+local frame=math.clamp(report.FrameInterval or .05,.016,.15)
+local mag=math.clamp(remaining/(speed*math.max(.06,frame*2.2)),.12,1)
+local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
+h:Move(fdir*(mag/math.max(fdir.Magnitude,.01)),false)
+else
+h:MoveTo(aim);commanded=now
+end
+end
 end
 finishGlide();desired=nil
 end
@@ -9699,35 +9752,68 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local hum = getHumanoid()
+local root = getRootPart()
+local char = localPlayer.Character
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.RespectCanCollide = true
+if char then params.FilterDescendantsInstances = {char} end
+local function ladderPart(inst)
+if not inst or type(inst.IsA) ~= "function" then return false end
+if inst:IsA("TrussPart") then return true end
+local p = inst.Parent
+local misc = workspace.Decorations and workspace.Decorations:FindFirstChild("Misc")
+for _=1,3 do
+if not p then break end
+if p.Parent == misc and type(p.Name) == "string" and p.Name:match("^Ladder") then return true end
+p = p.Parent
+end
+return false
+end
+local function wallDistance(rootPos, maxDist)
+local d = Vector3.new(target.X-rootPos.X, 0, target.Z-rootPos.Z)
+if d.Magnitude < .05 then return nil end
+local unit = d/d.Magnitude
+local dist = math.min(d.Magnitude, maxDist)
+for _,hy in ipairs({-1.5, -0.3}) do
+local hit = workspace:Raycast(rootPos + Vector3.new(0, hy, 0), unit*dist, params)
+if hit and hit.Instance and hit.Normal and math.abs(hit.Normal.Y) < .65 and not ladderPart(hit.Instance) then
+return hit.Distance
+end
+end
+return nil
+end
+local lastJumpAt = -10
+local lastPos = root.Position
+local lastTick = now
 while true do
-local heartbeat
-if distanceTo(target, true) > 4 then
-heartbeat = RunService.Heartbeat
-if heartbeat:Wait() then
-if os.clock() - now > 6 or getHumanoid().Health == 0 then
-error("return", 0)
-else
-getHumanoid():MoveTo(target)
+local rootPos = root.Position
+if distanceTo(target, true) <= 4 and math.abs(rootPos.Y - target.Y) <= 2 then break end
+if os.clock() - now > 6 or hum.Health == 0 then error("return", 0) end
+hum:MoveTo(target)
+local grounded = hum.FloorMaterial ~= Enum.Material.Air
+local climbing = false
+if type(hum.GetState) == "function" then
+local okS, stS = pcall(function() return hum:GetState() end)
+climbing = okS and stS == Enum.HumanoidStateType.Climbing
+end
+local clk = os.clock()
+local frameDt = math.max(clk - lastTick, .001)
+local moveStep = (rootPos - lastPos).Magnitude
+local speed = math.max(tonumber(hum.WalkSpeed) or 16, 8)
+local blockedNow = grounded and moveStep < math.max(.03, speed * math.min(frameDt, .1) * .25)
+if moveStep >= .04 then lastPos = rootPos end
+lastTick = clk
+if grounded and not climbing and not hum.Jump and clk - lastJumpAt >= .3 then
+local rise = target.Y - rootPos.Y
+local wd = wallDistance(rootPos, 1.4)
+if (wd and rise > 1.0) or (blockedNow and rise > .5) then
+lastJumpAt = clk
 disableJumpRequests()
 end
-continue
 end
-break
-end
-local y = target.Y
-if math.abs(getRootPart().Position.Y - y) > 2 then
-heartbeat = RunService.Heartbeat
-if heartbeat:Wait() then
-if os.clock() - now > 6 or getHumanoid().Health == 0 then
-error("return", 0)
-else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
-end
-continue
-end
-end
-break
+RunService.Heartbeat:Wait()
 end
 end
 handlers.KingBeetle = function()
