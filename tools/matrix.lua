@@ -1,4 +1,4 @@
-local lines = {}
+﻿local lines = {}
 local function writeAll()
     pcall(writefile, "matrix_result.txt", table.concat(lines, "\n"))
 end
@@ -187,7 +187,7 @@ local okAll, errAll = pcall(function()
                                     if stillSince then
                                         local dur = now - stillSince
                                         if dur > maxStill then maxStill = dur end
-                                        local threshold = math.max(0.08, dt * 1.5)
+                                        local threshold = math.max(0.08, (1 / fps) * 1.5)
                                         if dur >= threshold then
                                             stalls += 1
                                             if #stallDetails < 12 then
