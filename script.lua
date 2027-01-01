@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "367"
+local WALLAHI_VERSION = "368"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7136,6 +7136,24 @@ local findAt=H.clock()
 local path=H.find(H.root().Position,target,H.cfg.vars.cannon==true)
 report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas walking route')
+do
+local i=1
+while i<=#path-2 do
+local aT,bT,cT=path[i],path[i+1],path[i+2]
+local bLabel=bT.Label or''
+local cLabel=cT.Label or''
+if bLabel=='' and cLabel=='' then
+local abx,abz=bT.Position.X-aT.Position.X,bT.Position.Z-aT.Position.Z
+local bcx,bcz=cT.Position.X-bT.Position.X,cT.Position.Z-bT.Position.Z
+local ab=math.sqrt(abx*abx+abz*abz)
+local bc=math.sqrt(bcx*bcx+bcz*bcz)
+if ab>.5 and bc>.5 and bc<=12 and math.abs(bT.Position.Y-cT.Position.Y)<=4 then
+local cosA=(abx*bcx+abz*bcz)/(ab*bc)
+if cosA<-.25 then table.remove(path,i+1) else i=i+1 end
+else i=i+1 end
+else i=i+1 end
+end
+end
 local from=H.root().Position
 for _,w in ipairs(path)do H.gate(from,w.Position,w.Label);from=w.Position end
 report.Planner=path.Navmesh and'Roblox navigation'or'Atlas graph';report.Method='Walk';report.State='walking';report.Waypoints=#path;report.RouteAttempt=1;report.Follower='Atlas original'
