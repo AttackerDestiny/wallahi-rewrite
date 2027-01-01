@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "392"
+local WALLAHI_VERSION = "393"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8772,7 +8772,7 @@ if not report.TweenStallDebug then
 local okS,st=pcall(function()return tHum:GetState()end)
 report.TweenStallDebug=tostring(report.Phase)..":"..tostring(tHum.FloorMaterial).."/"..tostring(okS and st or "?").."/dy="..string.format("%.2f",desired.Y-root.Y).."/jump="..tostring(tHum.Jump)
 end
-if H.clock()>=nextJumpAt and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=math.min(.10,frameDt*.6)) then
+if H.clock()>=nextJumpAt and tHum.FloorMaterial~=Enum.Material.Air and (desired.Y-root.Y>.4 or still>=.10) then
 if moveVector.Magnitude>.05 then tHum:Move(moveVector*(1/moveVector.Magnitude),false)end
 tHum.Jump=true
 report.TweenJumps=(report.TweenJumps or 0)+1
