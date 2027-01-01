@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "380"
+local WALLAHI_VERSION = "381"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7304,6 +7304,8 @@ local curDist=(position-w.Position).Magnitude
 if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
+local brakeFrame=math.max(report.FrameInterval or frameDt,frameDt,1/60)
+local brakeDist=math.max(3.5,baseWalkSpeed*brakeFrame*1.4)
 local finalSlow=not directed and i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05
 local finalScale=1
 local finalLip=false
@@ -7329,7 +7331,10 @@ if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break en
 end
 end
 end
-if not finalLip then finalScale=math.clamp((flat(w.Position)-1.2)/2,.4,1) end
+end
+if not directed and i==#path and grounded and not (finalSlow and finalLip) then
+local brakeD=flat(w.Position)
+if brakeD>.05 and brakeD<=brakeDist then finalScale=math.clamp((brakeD-1.0)/brakeDist,.08,1) end
 end
 local slowScale=finalSlow and 0.75 or 1
 local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*slowScale)
