@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "389"
+local WALLAHI_VERSION = "390"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7344,7 +7344,7 @@ end
 end
 end
 end
-if not directed and i==#path and grounded then
+if not directed and i==#path then
 local brakeD=flat(w.Position)
 if brakeD>.05 and brakeD<=brakeDist then finalScale=math.clamp((brakeD-0.5)/brakeDist,.03,1) end
 end
