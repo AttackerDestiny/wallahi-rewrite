@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "379"
+local WALLAHI_VERSION = "380"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7127,6 +7127,7 @@ local function run()
 local enterAt=H.clock()
 claim();H.begin();check()
 report.EnterSeconds=H.clock()-enterAt
+local baseWalkSpeed=H.humanoid().WalkSpeed or 16
 local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
 local attempts=0
 while true do
@@ -7234,7 +7235,9 @@ end
 report.ShortcutLandingConfirmed=true
 continue
 end
-local h=H.humanoid();local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
+local h=H.humanoid()
+if h.WalkSpeed~=baseWalkSpeed then h.WalkSpeed=baseWalkSpeed end
+local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
@@ -7302,6 +7305,7 @@ if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local finalSlow=not directed and i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05
+local finalScale=1
 local finalLip=false
 if finalSlow then
 local rp=RaycastParams.new()
@@ -7325,6 +7329,7 @@ if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break en
 end
 end
 end
+if not finalLip then finalScale=math.clamp((flat(w.Position)-1.2)/2,.4,1) end
 end
 local slowScale=finalSlow and 0.75 or 1
 local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*slowScale)
@@ -7364,18 +7369,9 @@ error('Native Atlas walking blocked')
 end
 previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
-local finalBrake=finalSlow and not finalLip and grounded and flat(w.Position)<=3.2
-if finalBrake then
-local bd=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
-if bd.Magnitude>.05 then
-local bs=math.clamp((flat(w.Position)-1.2)/2,0.4,1)
-h:Move(bd*(bs/bd.Magnitude),false);commanded=now
-else
+local targetSpeed=baseWalkSpeed*finalScale
+if math.abs(h.WalkSpeed-targetSpeed)>.05 then h.WalkSpeed=targetSpeed end
 h:MoveTo(aim);commanded=now
-end
-else
-h:MoveTo(aim);commanded=now
-end
 end
 end
 finishGlide();desired=nil
@@ -7387,6 +7383,7 @@ check();assert(H.clock()<landingUntil,'Final native landing not confirmed');H.wa
 end
 assert((H.root().Position-(path.Destination or target)).Magnitude<=7,'Walking destination not reached')
 end)
+pcall(function() local hum=H.humanoid(); if hum and hum.WalkSpeed~=baseWalkSpeed then hum.WalkSpeed=baseWalkSpeed end end)
 finishGlide();desired=nil
 if attemptOk then break end
 local msg=tostring(attemptErr)
