@@ -8544,7 +8544,7 @@ gliderCornerScale=1
 end
 local endIdx=marks and marks[#routeTargets] or #surface
 if endIdx and (endIdx-cursor)*stride<8 then
-gliderCornerScale=math.min(gliderCornerScale,0.3)
+gliderCornerScale=math.min(gliderCornerScale,0.15)
 end
 end
 while reached<#routeTargets do
@@ -8575,7 +8575,7 @@ local finalStop=routeTargets[#routeTargets]
 if finalStop then
 local stopDistance=flatDistance(root,finalStop.Target)
 if activeGliderSpeedMode then
-terminalApproach=stopDistance<9 and math.clamp(stopDistance/9,0.12,1) or 1
+terminalApproach=stopDistance<12 and math.clamp(stopDistance/12,0.08,1) or 1
 else
 terminalApproach=stopDistance<6 and math.clamp(stopDistance/6,0.25,1) or 1
 end
@@ -9707,35 +9707,43 @@ end
 end
 handlers.CoconutJump = function(target)
 local now = os.clock()
+local hum = getHumanoid()
+local root = getRootPart()
+local lastJumpAt = -10
+local lastPos = root.Position
+local lastTick = now
 while true do
-local heartbeat
-if distanceTo(target, true) > 4 then
-heartbeat = RunService.Heartbeat
-if heartbeat:Wait() then
-if os.clock() - now > 6 or getHumanoid().Health == 0 then
-error("return", 0)
+local rootPos = root.Position
+if distanceTo(target, true) <= 4 and math.abs(rootPos.Y - target.Y) <= 2 then break end
+if os.clock() - now > 6 or hum.Health == 0 then error("return", 0) end
+local grounded = hum.FloorMaterial ~= Enum.Material.Air
+local climbing = false
+if type(hum.GetState) == "function" then
+local okS, stS = pcall(function() return hum:GetState() end)
+climbing = okS and stS == Enum.HumanoidStateType.Climbing
+end
+local rise = target.Y - rootPos.Y
+if grounded then
+hum:MoveTo(target)
+elseif rise <= .5 then
+hum:MoveTo(target)
 else
-getHumanoid():MoveTo(target)
+hum:Move(Vector3.zero, false)
+end
+local clk = os.clock()
+local dt = math.max(clk - lastTick, .001)
+local step = (rootPos - lastPos).Magnitude
+lastPos = rootPos
+lastTick = clk
+if grounded and not climbing and not hum.Jump and clk - lastJumpAt >= .3 then
+local speed = math.max(tonumber(hum.WalkSpeed) or 16, 8)
+local blocked = step < math.max(.03, speed * math.min(dt, .1) * .25)
+if blocked and rise > .5 then
+lastJumpAt = clk
 disableJumpRequests()
 end
-continue
 end
-break
-end
-local y = target.Y
-if math.abs(getRootPart().Position.Y - y) > 2 then
-heartbeat = RunService.Heartbeat
-if heartbeat:Wait() then
-if os.clock() - now > 6 or getHumanoid().Health == 0 then
-error("return", 0)
-else
-getHumanoid():MoveTo(target)
-disableJumpRequests()
-end
-continue
-end
-end
-break
+RunService.Heartbeat:Wait()
 end
 end
 handlers.KingBeetle = function()
