@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "363"
+local WALLAHI_VERSION = "364"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7369,7 +7369,7 @@ local okG,humG=pcall(H.humanoid)
 if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
 return math.clamp(TWEEN_GLIDER_SPEED*gliderCornerScale*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
-return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR*terminalApproach*gliderCornerScale,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
 return instance~=nil and type(instance.IsA)=='function' and instance:IsA('BasePart')
@@ -8545,7 +8545,7 @@ local d=flatDistance(root,surface[j])+math.abs(root.Y-surface[j].Y)*.25
 if d<best then best=d;nearest=j end
 end
 cursor=nearest
-if activeGliderSpeedMode then
+do
 local lookAhead=math.max(2,currentLookahead)
 local idxA=math.min(#surface,cursor+lookAhead)
 local idxB=math.min(#surface,cursor+lookAhead*2)
