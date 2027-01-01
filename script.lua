@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "384"
+local WALLAHI_VERSION = "385"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9242,12 +9242,7 @@ state.coopYield=true
 state.prefetchDebug={At=os.clock(),Done=false,Instance=state.instanceId,Duplicates=state.duplicates}
 getgenv().WallahiPrefetchDebug=state.prefetchDebug
 local h=getHumanoid()
-local function steerExit()
-local p=getRootPart().Position
-local d=Vector3.new(exit.X-p.X,0,exit.Z-p.Z)
-if d.Magnitude>.05 then h:Move(d/d.Magnitude,false) end
-end
-steerExit()
+h:MoveTo(exit)
 local prefetchWorker=task.spawn(function()
 local ok,path=pcall(findPath,exit,to,prefetchCannon)
 local dbg=getgenv().WallahiPrefetchDebug
@@ -9271,7 +9266,6 @@ local reached=false
 local exitDeadline=os.clock()+6
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
 if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
-steerExit()
 RunService.Heartbeat:Wait()
 end
 if not prefetchDone then
