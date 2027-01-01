@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "393"
+local WALLAHI_VERSION = "394"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7930,6 +7930,7 @@ if not keepMove then
 local ok,hum=pcall(H.humanoid)
 if ok and hum then pcall(function() hum:Move(Vector3.zero,false) end) end
 end
+pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiTweenDropAir"); if bv then bv:Destroy() end end)
 if state and state.tweenPathCleanup==stopTween then state.tweenPathCleanup=nil end
 end
 local function startTween(targetPoint,setPhysics)
@@ -8179,10 +8180,29 @@ pcall(function()
 if hum:GetState()==Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
 end)
 local dropJumped=false
+local function stopDropAir()
+pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiTweenDropAir"); if bv then bv:Destroy() end end)
+end
 local function steerDropAir()
-local pos=H.root().Position
+local rootAir=H.root()
+local pos=rootAir.Position
 local d=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
-if d.Magnitude>.05 then H.humanoid():Move(d*(1/d.Magnitude),false) end
+if d.Magnitude>.05 then
+local unit=d*(1/d.Magnitude)
+H.humanoid():Move(unit,false)
+local bv=rootAir:FindFirstChild("WallahiTweenDropAir")
+if not bv then
+bv=Instance.new("BodyVelocity")
+bv.Name="WallahiTweenDropAir"
+bv.MaxForce=Vector3.new(60000,0,60000)
+bv.P=12500
+bv.Parent=rootAir
+end
+local speed=math.min(liveSpeed(),d.Magnitude*5)
+bv.Velocity=unit*speed
+else
+stopDropAir()
+end
 end
 local function assistDropJump(pos)
 if dropJumped or hum.FloorMaterial==Enum.Material.Air then return end
@@ -8250,6 +8270,7 @@ check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
 assert(H.clock()<fallDeadline,'Tween Path drop did not land')
 if hum.FloorMaterial~=Enum.Material.Air then
+stopDropAir()
 local state=type(hum.GetState)=='function'and hum:GetState()or nil
 if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) state=Enum.HumanoidStateType.Running end
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
@@ -8276,7 +8297,7 @@ end
 if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 if horiz>3 then hum:MoveTo(landing) end
 if H.clock()>=nextDropHopAt then
-if dropHops>=3 then return false end
+if dropHops>=3 then stopDropAir();return false end
 dropHops+=1
 nextDropHopAt=H.clock()+(horiz>3 and .12 or .35)
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
@@ -8298,6 +8319,7 @@ local dir=Vector3.new(dropSign,0,0);dropSign=-dropSign
 hum:Move(dir,false);hum:MoveTo(H.root().Position+dir*4)
 else
 hum:Move(Vector3.zero,false)
+stopDropAir()
 return false
 end
 end
@@ -8312,6 +8334,7 @@ end
 local finalPos=H.root().Position
 local landed=leftGround and flatDistance(finalPos,landing)<=14 and math.abs(finalPos.Y-landing.Y)<=6
 if leftGround and not landed then report.DropMiss={EndPos=tostring(finalPos),Landing=tostring(landing)} end
+stopDropAir()
 return landed
 end
 local function legHasDrop(fromPoint,toPoint,offset,character)
