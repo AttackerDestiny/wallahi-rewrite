@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "364"
+local WALLAHI_VERSION = "365"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8546,7 +8546,7 @@ if d<best then best=d;nearest=j end
 end
 cursor=nearest
 do
-local lookAhead=math.max(2,currentLookahead)
+local lookAhead=math.max(4,currentLookahead)
 local idxA=math.min(#surface,cursor+lookAhead)
 local idxB=math.min(#surface,cursor+lookAhead*2)
 local pA=surface[idxA]
@@ -8556,7 +8556,7 @@ local v1=Vector3.new(pA.X-root.X,0,pA.Z-root.Z)
 local v2=Vector3.new(pB.X-pA.X,0,pB.Z-pA.Z)
 if v1.Magnitude>.3 and v2.Magnitude>.3 then
 local cosA=v1:Dot(v2)/(v1.Magnitude*v2.Magnitude)
-gliderCornerScale=math.clamp((cosA-0.65)/0.33,0.3,1)
+gliderCornerScale=math.clamp((cosA-0.65)/0.33,0.12,1)
 else
 gliderCornerScale=1
 end
@@ -8565,7 +8565,7 @@ gliderCornerScale=1
 end
 local endIdx=marks and marks[#routeTargets] or #surface
 if endIdx and (endIdx-cursor)*stride<8 then
-gliderCornerScale=math.min(gliderCornerScale,0.3)
+gliderCornerScale=math.min(gliderCornerScale,0.15)
 end
 end
 while reached<#routeTargets do
