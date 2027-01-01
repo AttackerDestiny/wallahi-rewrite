@@ -7162,6 +7162,7 @@ h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
 local bestDist=(H.root().Position-w.Position).Magnitude;local lastProgressAt=last
+local climbLastY=nil;local climbLastProgressAt=last
 local directed=kind=='Night'or kind=='Jump'or kind=='Jump1'or kind=='Drop'
 local nextW=path[i+1]
 local earlyTarget=nil
@@ -7227,7 +7228,20 @@ h:MoveTo(earlyTarget);H.jump();report.JumpIssued=(report.JumpIssued or 0)+1;repo
 end
 end
 local rise=w.Position.Y-position.Y
-if not earlyNext and grounded and not h.Jump and now>=nextHopAt then
+local climbing=false
+if type(h.GetState)=='function' then
+local okState,currentState=pcall(function() return h:GetState() end)
+climbing=okState and currentState==Enum.HumanoidStateType.Climbing
+end
+if climbing then
+if climbLastY==nil or position.Y>climbLastY+0.08 then
+climbLastY=position.Y
+climbLastProgressAt=now
+end
+else
+climbLastY=nil
+end
+if not earlyNext and grounded and not h.Jump and now>=nextHopAt and not(climbing and now-climbLastProgressAt<=0.25) then
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
