@@ -7301,6 +7301,7 @@ local activeGliderMode=false
 local activeGliderSpeedMode=false
 local activeLiftOnly=false
 local gliderCornerScale=1
+local terminalApproach=1
 local TWEEN_FLOOR_CACHE_LIMIT=12000
 local TWEEN_CORRIDOR_CACHE_LIMIT=128
 local TWEEN_SLAB_BRIDGE=2.5
@@ -7340,10 +7341,10 @@ end
 local function liveSpeed()
 if activeGliderSpeedMode then
 local okG,humG=pcall(H.humanoid)
-if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
-return math.clamp(TWEEN_GLIDER_SPEED*gliderCornerScale,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
+return math.clamp(TWEEN_GLIDER_SPEED*gliderCornerScale*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
-return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
 return instance~=nil and type(instance.IsA)=='function' and instance:IsA('BasePart')
@@ -8467,6 +8468,7 @@ local routeLength=corridorLength(surface)
 for i=builtTargets+1,#routeTargets do routeLength+=flatDistance(routeTargets[i-1].Target,routeTargets[i].Target) end
 local timeout=math.clamp(8+routeLength/math.max(liveSpeed(),1)*2.5,8,180)
 gliderCornerScale=1
+terminalApproach=1
 startTween(surface[math.min(#surface,lookaheadSteps)]or finalTarget.Target,true)
 local align=active and active.align
 report.TweenPlanSeconds=math.max(report.TweenPlanSeconds or 0,H.clock()-planClock)
@@ -8564,6 +8566,13 @@ report.LastStall='floor lost'
 report.LastStallPoint=tostring(desired)
 report.LastStallRoot=tostring(root)
 break
+end
+local finalStop=routeTargets[#routeTargets]
+if finalStop then
+local stopDistance=flatDistance(root,finalStop.Target)
+terminalApproach=stopDistance<6 and math.clamp(stopDistance/6,0.25,1) or 1
+else
+terminalApproach=1
 end
 if align and align.Parent then align.Position=desired end
 local moveVector=desired-root
