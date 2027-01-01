@@ -3,6 +3,7 @@ if _G.loading then return end
 _G.loading = true
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
+local WALLAHI_VERSION = "354"
 local function ensure(name, fn)
 if type(env[name]) ~= "function" then
 pcall(function() env[name] = fn end)
@@ -1813,7 +1814,7 @@ if n.UserInputType == Enum.UserInputType.MouseButton1 or n.UserInputType == Enum
 dragState = nil
 end
 end))
-local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or "XiaoQuack v.300"
+local title = _G.title and string.find(string.lower(_G.title), "atlas") and not string.find(string.lower(_G.title), "pre") and not string.find(string.lower(_G.title), "paid") and _G.title or ("XiaoQuack v." .. WALLAHI_VERSION)
 local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(41, 74, 122)
 local isDesktop = ScreenGui.AbsoluteSize.X >= 850 and ScreenGui.AbsoluteSize.Y >= 500
 if _G.background then
