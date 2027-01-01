@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "381"
+local WALLAHI_VERSION = "382"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7095,6 +7095,7 @@ return function(H)
 local environment=type(getgenv)=='function'and getgenv()or nil
 local registry=H.ownership or environment and environment.FeatherNativeWalkOwnership or{Serial=0}
 if environment and not environment.FeatherNativeWalkOwnership then environment.FeatherNativeWalkOwnership=registry end
+local canonicalWalkSpeed
 return function(target,label)
 local owner;local glide;local desired
 local function current()return owner~=nil and registry.Owner==owner and owner.Character==H.character()end
@@ -7127,7 +7128,8 @@ local function run()
 local enterAt=H.clock()
 claim();H.begin();check()
 report.EnterSeconds=H.clock()-enterAt
-local baseWalkSpeed=H.humanoid().WalkSpeed or 16
+if not canonicalWalkSpeed then canonicalWalkSpeed=H.humanoid().WalkSpeed or 16 end
+local baseWalkSpeed=canonicalWalkSpeed
 local function finishGlide()if glide then local g=glide;glide=nil;g.finish()end end
 local attempts=0
 while true do
