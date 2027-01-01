@@ -7170,9 +7170,13 @@ local earlyNext=false
 if directed then report.JumpStartY=H.root().Position.Y;report.JumpMaxY=report.JumpStartY end
 local function arrived()
 if directed then return flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=3 and h.FloorMaterial~=Enum.Material.Air end
-if w.Steps then return h.FloorMaterial~=Enum.Material.Air and (H.root().Position-w.Position).Magnitude<=2 end
+if w.Steps then
+local rp=H.root().Position
+if (rp-w.Position).Magnitude<=2 and h.FloorMaterial~=Enum.Material.Air then return true end
+return h.FloorMaterial==Enum.Material.Air and flat(w.Position)<=2.0 and rp.Y>=w.Position.Y-.5
+end
 if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
-if flat(w.Position)>5 then return false end
+if flat(w.Position)>7 then return false end
 if flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=4 then return true end
 local nextPoint=path[math.max(i+1,skip)]
 if nextPoint and H.clear and flat(w.Position)>1.25 and not H.clear(H.root().Position,nextPoint.Position)then return false end
