@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "372"
+local WALLAHI_VERSION = "373"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7252,6 +7252,22 @@ if curDist<bestDist-.02 then bestDist=curDist;lastProgressAt=now end
 local progressStall=now-lastProgressAt
 local frameDt=math.max(now-last,.001)
 local finalSlow=not directed and i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05
+local finalLip=false
+if finalSlow then
+local rp=RaycastParams.new()
+rp.FilterType=Enum.RaycastFilterType.Exclude
+rp.FilterDescendantsInstances={character}
+rp.RespectCanCollide=true
+local lipDir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
+if lipDir.Magnitude>.05 then
+local lipUnit=lipDir/lipDir.Magnitude
+local lipDist=math.min(lipDir.Magnitude,2.8)
+for _,hy in ipairs({-1.6,-0.4}) do
+local hit=workspace:Raycast(position+Vector3.new(0,hy,0),lipUnit*lipDist,rp)
+if hit and hit.Normal and math.abs(hit.Normal.Y)<.65 then finalLip=true;break end
+end
+end
+end
 local slowScale=finalSlow and 0.75 or 1
 local blocked=grounded and not climbing and not h.Jump and stepFlat<math.max(.03,math.max(h.WalkSpeed or 16,1)*math.min(frameDt,.1)*.2*slowScale)
 if blocked then stuck+=math.min(frameDt,math.max(.25,(report.FrameInterval or 1/30)*2));stationarySamples+=1 else stuck=0;stationarySamples=0 end
@@ -7292,7 +7308,7 @@ previous=position;last=now
 if not directed and not (grounded and h.Jump==true) then
 if i==#path and grounded and flat(w.Position)<=3.5 and flat(w.Position)>.05 then
 local fdir=Vector3.new(w.Position.X-position.X,0,w.Position.Z-position.Z)
-if blocked or stuck>0 then
+if blocked or stuck>0 or finalLip then
 h:MoveTo(w.Position);commanded=now
 else
 h:Move(fdir*(0.75/math.max(fdir.Magnitude,.01)),false)
