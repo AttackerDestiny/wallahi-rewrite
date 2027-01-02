@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "459"
+local WALLAHI_VERSION = "460"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8797,6 +8797,7 @@ local lastProgress=since
 local lastClearCheck=since
 local lastFrameClock=since
 local stalled=false
+local airCarryDir=nil
 local function mark(t)
 if t.Index then report.Waypoint=t.Index end
 report.WaypointTarget=tostring(t.Position)
@@ -8874,20 +8875,22 @@ if liveFloor and root.Y-liveFloor>8 then
 local overheadFloor=floorSampleAt(desired.X,desired.Z,root.Y,offset,character)
 if overheadFloor and overheadFloor>liveFloor+4 and overheadFloor<=root.Y+1 and math.abs(root.Y-overheadFloor)<=12 then liveFloor=overheadFloor end
 end
+local liveAir=false
 if liveFloor then
 desired=Vector3.new(desired.X,liveFloor,desired.Z)
 local liveRoot=H.root()
 local liveHum=H.humanoid()
-local liveAir=liveHum and (liveHum.FloorMaterial==Enum.Material.Air or liveRoot.AssemblyLinearVelocity.Y<-2 or (type(liveHum.GetState)=="function" and (liveHum:GetState()==Enum.HumanoidStateType.Freefall or liveHum:GetState()==Enum.HumanoidStateType.Jumping)))
+liveAir=liveHum and (liveHum.FloorMaterial==Enum.Material.Air or liveRoot.AssemblyLinearVelocity.Y<-2 or (type(liveHum.GetState)=="function" and (liveHum:GetState()==Enum.HumanoidStateType.Freefall or liveHum:GetState()==Enum.HumanoidStateType.Jumping)))
 if liveAir then
 local hv=liveRoot.AssemblyLinearVelocity
 hv=Vector3.new(hv.X,0,hv.Z)
-if hv.Magnitude>=.5 then
+local ref=airCarryDir
+if not ref and hv.Magnitude>=.5 then ref=hv*(1/hv.Magnitude) end
+if ref then
 local toDesired=Vector3.new(desired.X-root.X,0,desired.Z-root.Z)
-if toDesired.Magnitude<.25 or toDesired:Dot(hv)<=0 then
-local dir=hv*(1/hv.Magnitude)
+if toDesired.Magnitude<.25 or toDesired:Dot(ref)<=.2*toDesired.Magnitude then
 local ahead=math.max(2,math.min(8,currentLookahead*stride))
-desired=Vector3.new(root.X+dir.X*ahead,liveFloor,root.Z+dir.Z*ahead)
+desired=Vector3.new(root.X+ref.X*ahead,liveFloor,root.Z+ref.Z*ahead)
 end
 end
 end
@@ -8913,6 +8916,7 @@ end
 if align and align.Parent then align.Position=desired end
 local moveVector=desired-root
 moveVector=Vector3.new(moveVector.X,0,moveVector.Z)
+if not liveAir and moveVector.Magnitude>.05 then airCarryDir=moveVector*(1/moveVector.Magnitude) end
 report.SteerTarget=tostring(desired)
 if active then
 if moveVector.Magnitude>.05 then
