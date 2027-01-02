@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "405"
+local WALLAHI_VERSION = "406"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7969,7 +7969,7 @@ if not keepMove then
 local ok,hum=pcall(H.humanoid)
 if ok and hum then pcall(function() hum:Move(Vector3.zero,false) end) end
 end
-pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiTweenDropAir"); if bv then bv:Destroy() end end)
+pcall(function() local rr=H.root(); for _,nm in ipairs({"WallahiTweenDropAir","WallahiTweenDropGround"}) do local bv=rr and rr:FindFirstChild(nm); if bv then bv:Destroy() end end end)
 if state and state.tweenPathCleanup==stopTween then state.tweenPathCleanup=nil end
 end
 local function startTween(targetPoint,setPhysics)
@@ -8222,6 +8222,9 @@ local dropJumped=false
 local function stopDropAir()
 pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiTweenDropAir"); if bv then bv:Destroy() end end)
 end
+local function stopDropGround()
+pcall(function() local rr=H.root(); local bv=rr and rr:FindFirstChild("WallahiTweenDropGround"); if bv then bv:Destroy() end end)
+end
 local function steerDropAir()
 local rootAir=H.root()
 local pos=rootAir.Position
@@ -8321,6 +8324,20 @@ local dropStill=H.clock()-dropProgressAt
 local horiz=flatDistance(pos,landing)
 if horiz<=14 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+do
+local dgRoot=H.root()
+local dg=dgRoot:FindFirstChild("WallahiTweenDropGround")
+if pos.Y-landing.Y>6 and horiz>3 and dir.Magnitude>.05 then
+if not dg then
+dg=Instance.new("BodyVelocity")
+dg.Name="WallahiTweenDropGround"
+dg.MaxForce=Vector3.new(60000,0,60000)
+dg.P=12500
+dg.Parent=dgRoot
+end
+dg.Velocity=(dir/dir.Magnitude)*math.min(liveSpeed(),math.max(2,horiz*5))
+elseif dg then dg:Destroy() end
+end
 if pos.Y-landing.Y>6 then
 if not dropLedgeDir or H.clock()>=dropLedgeAt then
 local edgeNow=findDropEdge(pos,landing,offset,character)
@@ -8350,6 +8367,7 @@ report.DropHops=(report.DropHops or 0)+1
 end
 end
 else
+stopDropGround()
 steerDropAir()
 dropGroundSince=nil
 local y=H.root().Position.Y
@@ -8377,7 +8395,7 @@ end
 local finalPos=H.root().Position
 local landed=leftGround and flatDistance(finalPos,landing)<=14 and math.abs(finalPos.Y-landing.Y)<=6
 if leftGround and not landed then report.DropMiss={EndPos=tostring(finalPos),Landing=tostring(landing)} end
-stopDropAir()
+stopDropAir();stopDropGround()
 return landed
 end
 local function legHasDrop(fromPoint,toPoint,offset,character)
