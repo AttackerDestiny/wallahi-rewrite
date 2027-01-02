@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "446"
+local WALLAHI_VERSION = "447"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9588,6 +9588,9 @@ planDone=true
 state.coopYield=false
 report.FindSeconds=os.clock()-planStart
 end)
+if not planDone then
+RunService.Heartbeat:Wait()
+end
 if not planDone then
 local h=getHumanoid()
 local planWork=0
