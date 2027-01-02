@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "452"
+local WALLAHI_VERSION = "453"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8827,7 +8827,7 @@ local currentLookahead=math.max(1,math.ceil(math.max(1,liveSpeed()*lookFactor)/m
 extendSurface(cursor+currentLookahead*2+40,1)
 local nearest=cursor
 local best=math.huge
-local limit=math.min(#surface,cursor+currentLookahead+2)
+local limit=math.min(#surface,cursor+math.max(currentLookahead*2+6,24))
 for j=cursor,limit do
 local d=flatDistance(root,surface[j])+math.abs(root.Y-surface[j].Y)*.25
 if d<best then best=d;nearest=j end
