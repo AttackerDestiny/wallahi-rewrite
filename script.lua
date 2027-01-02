@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "428"
+local WALLAHI_VERSION = "429"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9509,6 +9509,18 @@ local planDone=false
 local prefetchCannon=cfg.vars.cannon==true
 state.prefetchedPath=nil
 getgenv().WallahiPrefetchedPath=nil
+local revGuide=nil
+local guideIdx=1
+for _,cached in ipairs(state.pathCache or {}) do
+if (cached.to-startPos).Magnitude<=8 and type(cached.path)=="table" and #cached.path>=2 then
+local guide={}
+for i=#cached.path-1,1,-1 do
+local gp=cached.path[i].Position
+if gp then guide[#guide+1]=gp end
+end
+if #guide>0 then revGuide=guide;break end
+end
+end
 local report={State="planning",Destination=stepLabel or "destination",Target=tostring(to),SteerTarget=tostring(to),StartedAt=os.time(),StartedClock=os.clock()}
 _G.AtlasWalkReport=report
 state.coopYield=true
@@ -9531,10 +9543,31 @@ local planDeadline=os.clock()+6
 local lastClock=os.clock()
 while not planDone and os.clock()<planDeadline and not state.stop and h.Health>0 do
 local pos=getRootPart().Position
+local guidePoint=nil
+if revGuide then
+while guideIdx<=#revGuide do
+local gp=revGuide[guideIdx]
+local dx=Vector3.new(gp.X-pos.X,0,gp.Z-pos.Z)
+if dx.Magnitude<2.2 then guideIdx+=1 else guidePoint=gp;break end
+end
+if guideIdx>#revGuide then revGuide=nil end
+end
+local stepDir=nil
+local moveTarget=nil
+if guidePoint then
+local gd=Vector3.new(guidePoint.X-pos.X,0,guidePoint.Z-pos.Z)
+if gd.Magnitude>.1 then
+stepDir=gd*(1/gd.Magnitude)
+moveTarget=Vector3.new(guidePoint.X,pos.Y,guidePoint.Z)
+end
+end
+local aim=to
+if guidePoint then aim=guidePoint end
+if not stepDir then
 local d=Vector3.new(to.X-pos.X,0,to.Z-pos.Z)
 if d.Magnitude>.4 then
 d=d*(1/d.Magnitude)
-local stepDir=d
+stepDir=d
 if not canPreStep(pos,stepDir) then
 stepDir=nil
 for _,deg in ipairs({25,-25,50,-50,75,-75}) do
@@ -9543,14 +9576,16 @@ local cand=Vector3.new(d.X*cs-d.Z*sn,0,d.X*sn+d.Z*cs)
 if canPreStep(pos,cand) then stepDir=cand;break end
 end
 end
+if stepDir then moveTarget=Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8) end
+end
+end
 if stepDir then
 h:Move(stepDir,false)
-h:MoveTo(Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8))
+h:MoveTo(moveTarget or pos)
 else
 h:MoveTo(pos)
 end
-end
-report.SteerTarget=tostring(to)
+report.SteerTarget=tostring(aim)
 local now=os.clock()
 report.FrameInterval=(report.FrameInterval or 1/30)*.8+math.min(now-lastClock,.2)*.2
 lastClock=now
