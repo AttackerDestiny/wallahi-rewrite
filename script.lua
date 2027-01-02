@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "425"
+local WALLAHI_VERSION = "426"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7346,7 +7346,7 @@ local rootAir=H.root()
 local bvAir=rootAir:FindFirstChild("WallahiWalkAir")
 local launching=rootAir.AssemblyLinearVelocity.Y>8 and (stateNow==Enum.HumanoidStateType.Jumping or stateNow==Enum.HumanoidStateType.Freefall)
 local climbLaunch=climbing and aim.Y<position.Y-1 and math.abs(rootAir.AssemblyLinearVelocity.Y)>0.5
-if not directed and (not climbing or climbLaunch) then
+if (not directed and (not climbing or climbLaunch)) or (directed and not grounded and stateNow~=Enum.HumanoidStateType.Climbing) then
 local ad=Vector3.new(aim.X-position.X,0,aim.Z-position.Z)
 local airSpeed=h.WalkSpeed or 16
 if ad.Magnitude>.2 then
@@ -7357,7 +7357,9 @@ bvAir.MaxForce=Vector3.new(60000,0,60000)
 bvAir.P=12500
 bvAir.Parent=rootAir
 end
-bvAir.Velocity=(ad/ad.Magnitude)*math.min(airSpeed,math.max(2,ad.Magnitude*5))
+local steerSpeed=math.min(airSpeed,math.max(2,ad.Magnitude*5))
+if directed then steerSpeed=math.clamp(ad.Magnitude*2.5,.3,airSpeed) end
+bvAir.Velocity=(ad/ad.Magnitude)*steerSpeed
 elseif bvAir then bvAir:Destroy() end
 elseif bvAir then bvAir:Destroy() end
 end
