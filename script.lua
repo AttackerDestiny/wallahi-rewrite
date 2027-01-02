@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "432"
+local WALLAHI_VERSION = "433"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9564,8 +9564,21 @@ local moveTarget=nil
 if guidePoint then
 local gd=Vector3.new(guidePoint.X-pos.X,0,guidePoint.Z-pos.Z)
 if gd.Magnitude>.1 then
-stepDir=gd*(1/gd.Magnitude)
+local gdir=gd*(1/gd.Magnitude)
+stepDir=gdir
 moveTarget=Vector3.new(guidePoint.X,pos.Y,guidePoint.Z)
+if not canPreStep(pos,stepDir) then
+stepDir=nil
+for _,deg in ipairs({25,-25,50,-50,75,-75}) do
+local a=math.rad(deg);local cs,sn=math.cos(a),math.sin(a)
+local cand=Vector3.new(gdir.X*cs-gdir.Z*sn,0,gdir.X*sn+gdir.Z*cs)
+if cand:Dot(gdir)>.15 and canPreStep(pos,cand) then
+stepDir=cand
+moveTarget=Vector3.new(pos.X+cand.X*8,pos.Y,pos.Z+cand.Z*8)
+break
+end
+end
+end
 end
 end
 local aim=to
