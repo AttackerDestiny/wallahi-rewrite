@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "423"
+local WALLAHI_VERSION = "424"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7279,7 +7279,7 @@ local rp=H.root().Position
 if (rp-w.Position).Magnitude<=2 and h.FloorMaterial~=Enum.Material.Air then return true end
 return h.FloorMaterial==Enum.Material.Air and flat(w.Position)<=2.0 and rp.Y>=w.Position.Y-.5
 end
-if i==#path then return (H.root().Position-w.Position).Magnitude<=2.2 end
+if i==#path then return h.FloorMaterial~=Enum.Material.Air and (H.root().Position-w.Position).Magnitude<=2.2 end
 if flat(w.Position)>7 then return false end
 if flat(w.Position)<=2.5 and math.abs(H.root().Position.Y-w.Position.Y)<=4 then return true end
 local nextPoint=path[math.max(i+1,skip)]
@@ -7408,7 +7408,7 @@ if not earlyNext and grounded and not climbing and not h.Jump and now>=nextHopAt
 local needJump=false
 if directed then
 if rise>1.2 or (flat(w.Position)>2.2 and blocked) then needJump=true end
-elseif (rise>4.5 and flat(w.Position)<6 and not finalSlow) or (flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=(finalSlow and .5 or .03)) or progressStall>=(finalSlow and .5 or .06))) then
+elseif (rise>4.5 and flat(w.Position)<6) or (not finalSlow and flat(w.Position)>.4 and stepDelta.Y<.08 and ((blocked and stuck>=(finalSlow and .5 or .03)) or progressStall>=(finalSlow and .5 or .06))) then
 needJump=true
 end
 if needJump then
