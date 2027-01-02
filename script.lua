@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "429"
+local WALLAHI_VERSION = "430"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9403,7 +9403,7 @@ if current and math.abs(floor.Position.Y-current.Position.Y)>3 then return false
 local wall=workspace:Raycast(pos+Vector3.new(0,1.5,0),Vector3.new(dir.X*4,0,dir.Z*4),rp)
 return wall==nil
 end
-if start.Z>318 and start.Z<348 and start.Y<16 and start.X>=-222 and start.X<=0 and (to-start).Magnitude>55 then
+if start.Z>=320 and start.Z<=340 and start.Y<16 and start.X>=-200 and start.X<=5 and (to-start).Magnitude>55 then
 local exit=Vector3.new(math.max(start.X,-210),4,311)
 state.prefetchedPath=nil
 getgenv().WallahiPrefetchedPath=nil
