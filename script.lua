@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "456"
+local WALLAHI_VERSION = "457"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9444,9 +9444,18 @@ state.prefetchDebug={At=os.clock(),Done=false,Instance=state.instanceId,Duplicat
 getgenv().WallahiPrefetchDebug=state.prefetchDebug
 local h=getHumanoid()
 local function exitStep()
-local p=getRootPart().Position
+local root=getRootPart()
+local p=root.Position
 local d=Vector3.new(exit.X-p.X,0,exit.Z-p.Z)
-if d.Magnitude>.05 then h:Move(d*(1/d.Magnitude),false) end
+if d.Magnitude>.05 then
+local dir=d*(1/d.Magnitude)
+h:Move(dir,false)
+local v=root.AssemblyLinearVelocity
+if Vector3.new(v.X,0,v.Z).Magnitude<2 then
+local spd=math.min(tonumber(h.WalkSpeed)or 16,26)
+root.AssemblyLinearVelocity=Vector3.new(dir.X*spd,v.Y,dir.Z*spd)
+end
+end
 h:MoveTo(exit)
 end
 exitStep()
