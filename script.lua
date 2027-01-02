@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "419"
+local WALLAHI_VERSION = "420"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -6527,8 +6527,12 @@ entry.standingNodes=entry.standingNodes or {}
 local yieldPlanAt=0
 local function planYield()
 if state.coopYield and os.clock()>=yieldPlanAt then
+local slice=state.planSlice or .008
+local waitedAt=os.clock()
 task.wait()
-yieldPlanAt=os.clock()+.045
+local dt=os.clock()-waitedAt
+state.planSlice=math.clamp(dt*.3,.004,.030)
+yieldPlanAt=os.clock()+slice
 end
 end
 local function cachedStanding(k,nodePosition)
