@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "426"
+local WALLAHI_VERSION = "427"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9391,6 +9391,16 @@ logger.warn("No path found",stepLabel)
 error("return",0)
 end
 local start=getRootPart().Position
+local function canPreStep(pos,dir)
+local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={localPlayer.Character};rp.RespectCanCollide=true
+local current=workspace:Raycast(pos+Vector3.new(0,2,0),Vector3.new(0,-10,0),rp)
+local ahead=pos+Vector3.new(dir.X*4,0,dir.Z*4)
+local floor=workspace:Raycast(ahead+Vector3.new(0,3,0),Vector3.new(0,-12,0),rp)
+if not floor or not floor.Normal or floor.Normal.Y<.6 then return false end
+if current and math.abs(floor.Position.Y-current.Position.Y)>3 then return false end
+local wall=workspace:Raycast(pos+Vector3.new(0,1.5,0),Vector3.new(dir.X*4,0,dir.Z*4),rp)
+return wall==nil
+end
 if start.Z>318 and start.Z<348 and start.Y<16 and start.X>=-222 and start.X<=0 and (to-start).Magnitude>55 then
 local exit=Vector3.new(math.max(start.X,-210),4,311)
 state.prefetchedPath=nil
@@ -9490,6 +9500,61 @@ local exitDistance=(getRootPart().Position-exit).Magnitude
 if reached or exitDistance<=5 then reached=true end
 if not reached or state.stop or not cfg or h.Health<=0 then
 error("Hive lane exit blocked",0)
+end
+else
+local startPos=getRootPart().Position
+local planDone=false
+local prefetchCannon=cfg.vars.cannon==true
+state.prefetchedPath=nil
+getgenv().WallahiPrefetchedPath=nil
+local report={State="planning",Destination=stepLabel or "destination",Target=tostring(to),SteerTarget=tostring(to),StartedAt=os.time(),StartedClock=os.clock()}
+_G.AtlasWalkReport=report
+state.coopYield=true
+state.planSlice=.032
+local planStart=os.clock()
+local planWorker=task.spawn(function()
+local ok,res=pcall(findPath,startPos,to,prefetchCannon)
+if ok and type(res)=="table" and #res>0 then
+local pf={from=startPos,to=to,useCannon=prefetchCannon,path=res}
+state.prefetchedPath=pf
+getgenv().WallahiPrefetchedPath=pf
+end
+planDone=true
+state.coopYield=false
+report.FindSeconds=os.clock()-planStart
+end)
+if not planDone then
+local h=getHumanoid()
+local planDeadline=os.clock()+6
+local lastClock=os.clock()
+while not planDone and os.clock()<planDeadline and not state.stop and h.Health>0 do
+local pos=getRootPart().Position
+local d=Vector3.new(to.X-pos.X,0,to.Z-pos.Z)
+if d.Magnitude>.4 then
+d=d*(1/d.Magnitude)
+local stepDir=d
+if not canPreStep(pos,stepDir) then
+stepDir=nil
+for _,deg in ipairs({25,-25,50,-50,75,-75}) do
+local a=math.rad(deg);local cs,sn=math.cos(a),math.sin(a)
+local cand=Vector3.new(d.X*cs-d.Z*sn,0,d.X*sn+d.Z*cs)
+if canPreStep(pos,cand) then stepDir=cand;break end
+end
+end
+if stepDir then
+h:Move(stepDir,false)
+h:MoveTo(Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8))
+else
+h:MoveTo(pos)
+end
+end
+report.SteerTarget=tostring(to)
+local now=os.clock()
+report.FrameInterval=(report.FrameInterval or 1/30)*.8+math.min(now-lastClock,.2)*.2
+lastClock=now
+RunService.Heartbeat:Wait()
+end
+if not planDone then pcall(task.cancel,planWorker);state.coopYield=false end
 end
 end
 local waiting=nativeAtlasRouteWait
