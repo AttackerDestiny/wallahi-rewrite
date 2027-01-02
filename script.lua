@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "416"
+local WALLAHI_VERSION = "417"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8309,18 +8309,8 @@ local dropProgressAt=H.clock()
 local dropProgressPos=H.root().Position
 local dropSideDir=nil
 local dropSideUntil=0
-local dropSideSign=1
 local dropLedgeDir=nil
 local dropLedgeAt=0
-local dropDiag={}
-_G.WallahiDropDiag=dropDiag
-pcall(function() getgenv().WallahiDropDiag=dropDiag end)
-local function dd(tag)
-if #dropDiag<48 then
-local r=H.root();local h=H.humanoid()
-dropDiag[#dropDiag+1]=string.format("%.2f %s p=(%.1f,%.1f,%.1f) fm=%s st=%s vy=%.1f",H.clock(),tag,r.Position.X,r.Position.Y,r.Position.Z,tostring(h.FloorMaterial),tostring(h:GetState()),r.AssemblyLinearVelocity.Y)
-end
-end
 while true do
 check()
 assert(H.character()==character and hum.Health>0,'Character changed during Tween Path drop')
@@ -8342,17 +8332,16 @@ local probe=RaycastParams.new();probe.FilterType=Enum.RaycastFilterType.Exclude;
 local base=dir.Magnitude>.05 and dir*(1/dir.Magnitude) or Vector3.new(0,0,1)
 local sides={Vector3.new(-base.Z,0,base.X),Vector3.new(base.Z,0,-base.X)}
 local bestSide=nil;local bestFree=-1
-for si,sd in ipairs(sides) do
+for _,sd in ipairs(sides) do
 local hit=workspace:Raycast(pos+Vector3.new(0,2,0),sd*3.5,probe)
 local free=hit and hit.Distance or 3.5
-if free>bestFree+.5 then bestFree=free;bestSide=sd;dropSideSign=si==1 and 1 or -1 end
+if free>bestFree+.5 then bestFree=free;bestSide=sd end
 end
 if bestSide and bestFree>1.0 then
 dropSideDir=bestSide
 dropSideUntil=H.clock()+.65
 dropProgressAt=H.clock();dropProgressPos=pos
 end
-dd("blocked free="..string.format("%.1f",bestFree).." sideSet="..tostring(dropSideDir~=nil))
 end
 local steerDir=dir
 if dropSideDir and H.clock()<dropSideUntil then steerDir=dropSideDir end
@@ -8404,7 +8393,6 @@ nextDropHopAt=H.clock()+.35
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 hum:MoveTo(landing)
 hum.Jump=true
-dd("hop")
 report.DropHops=(report.DropHops or 0)+1
 end
 end
@@ -8896,16 +8884,6 @@ end
 end
 if (root-lastPosition).Magnitude>=.05 then lastPosition=root;lastProgress=H.clock()end
 local still=H.clock()-lastProgress
-if still>=.03 then
-pcall(function()
-local td=_G.WallahiTweenDiag
-if type(td)~="table" then td={};_G.WallahiTweenDiag=td end
-if #td<80 then
-local hD=H.humanoid()
-td[#td+1]=string.format("%.2f p=(%.1f,%.1f,%.1f) des=(%.1f,%.1f,%.1f) mv=%.2f fm=%s st=%s j=%s still=%.2f",H.clock(),root.X,root.Y,root.Z,desired.X,desired.Y,desired.Z,moveVector.Magnitude,tostring(hD.FloorMaterial),tostring(hD:GetState()),tostring(hD.Jump),still)
-end
-end)
-end
 if still>=.05 then
 local tHum=H.humanoid()
 if not report.TweenStallDebug then
