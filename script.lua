@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "442"
+local WALLAHI_VERSION = "443"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9548,12 +9548,19 @@ local revGuide=nil
 local guideIdx=1
 for _,cached in ipairs(state.pathCache or {}) do
 if (cached.to-startPos).Magnitude<=8 and type(cached.path)=="table" and #cached.path>=2 then
+local simple=true
+for i=1,#cached.path-1 do
+local lbl=cached.path[i].Label or ""
+if lbl~="" and lbl~="Jump" and lbl~="Jump1" and lbl~="Night" and lbl~="Drop" then simple=false;break end
+end
+if simple then
 local guide={}
 for i=#cached.path-1,1,-1 do
 local gp=cached.path[i].Position
 if gp then guide[#guide+1]=gp end
 end
 if #guide>0 then revGuide=guide;break end
+end
 end
 end
 local report={State="planning",Destination=stepLabel or "destination",Target=tostring(to),SteerTarget=tostring(to),StartedAt=os.time(),StartedClock=os.clock()}
@@ -9621,7 +9628,7 @@ end
 end
 local aim=to
 if guidePoint then aim=guidePoint end
-if not stepDir then
+if not stepDir and guideIdx>1 then
 local d=Vector3.new(to.X-pos.X,0,to.Z-pos.Z)
 if d.Magnitude>.4 then
 d=d*(1/d.Magnitude)
