@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "406"
+local WALLAHI_VERSION = "407"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8356,7 +8356,7 @@ end
 end
 if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 if horiz>3 then hum:MoveTo(landing) end
-if horiz>3 and dropStill>=.15 and H.clock()>=nextDropHopAt then
+if horiz>3 and dropStill>=.04 and H.clock()>=nextDropHopAt then
 if dropHops>=3 then stopDropAir();return false end
 dropHops+=1
 nextDropHopAt=H.clock()+.35
