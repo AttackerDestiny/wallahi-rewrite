@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "445"
+local WALLAHI_VERSION = "446"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9214,13 +9214,22 @@ report.FindSeconds=H.clock()-findAt
 assert(type(path)=='table'and #path>0,'No accessible Atlas tween route')
 do
 local rootNow=H.root()
-if #path>=2 then
-local dest=path[2].Position or path[2]
+do
+local dest=nil
+for i=1,math.min(#path,3) do
+local pp=path[i].Position or path[i]
+if pp then
+local dd=Vector3.new(pp.X-rootNow.Position.X,0,pp.Z-rootNow.Position.Z)
+if dd.Magnitude>.5 then dest=pp;break end
+end
+end
+if dest then
 local d=Vector3.new(dest.X-rootNow.Position.X,0,dest.Z-rootNow.Position.Z)
 if d.Magnitude>.2 then
 local spd=math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
 local v=rootNow.AssemblyLinearVelocity
 rootNow.AssemblyLinearVelocity=Vector3.new(d.X/d.Magnitude*spd,v.Y,d.Z/d.Magnitude*spd)
+end
 end
 end
 end
