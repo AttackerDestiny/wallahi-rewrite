@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "457"
+local WALLAHI_VERSION = "458"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8876,6 +8876,20 @@ if overheadFloor and overheadFloor>liveFloor+4 and overheadFloor<=root.Y+1 and m
 end
 if liveFloor then
 desired=Vector3.new(desired.X,liveFloor,desired.Z)
+local liveRoot=H.root()
+local liveHum=H.humanoid()
+if liveHum and liveHum.FloorMaterial==Enum.Material.Air then
+local hv=liveRoot.AssemblyLinearVelocity
+hv=Vector3.new(hv.X,0,hv.Z)
+if hv.Magnitude>=.5 then
+local toDesired=Vector3.new(desired.X-root.X,0,desired.Z-root.Z)
+if toDesired.Magnitude<.25 or toDesired:Dot(hv)<=0 then
+local dir=hv*(1/hv.Magnitude)
+local ahead=math.max(2,math.min(8,currentLookahead*stride))
+desired=Vector3.new(root.X+dir.X*ahead,liveFloor,root.Z+dir.Z*ahead)
+end
+end
+end
 else
 stopTween()
 stalled=true
