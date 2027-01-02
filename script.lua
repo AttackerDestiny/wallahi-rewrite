@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "404"
+local WALLAHI_VERSION = "405"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8302,6 +8302,8 @@ local dropSign=1
 local dropGroundSince=nil
 local dropHops=0
 local nextDropHopAt=0
+local dropProgressAt=H.clock()
+local dropProgressPos=H.root().Position
 local dropLedgeDir=nil
 local dropLedgeAt=0
 while true do
@@ -8314,6 +8316,8 @@ local state=type(hum.GetState)=='function'and hum:GetState()or nil
 if state==Enum.HumanoidStateType.Landed then pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end) state=Enum.HumanoidStateType.Running end
 if state~=Enum.HumanoidStateType.Freefall and state~=Enum.HumanoidStateType.Jumping then
 local pos=H.root().Position
+if (pos-dropProgressPos).Magnitude>=.05 then dropProgressPos=pos;dropProgressAt=H.clock();dropHops=0 end
+local dropStill=H.clock()-dropProgressAt
 local horiz=flatDistance(pos,landing)
 if horiz<=14 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
@@ -8335,10 +8339,10 @@ end
 end
 if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 if horiz>3 then hum:MoveTo(landing) end
-if H.clock()>=nextDropHopAt then
+if horiz>3 and dropStill>=.15 and H.clock()>=nextDropHopAt then
 if dropHops>=3 then stopDropAir();return false end
 dropHops+=1
-nextDropHopAt=H.clock()+(horiz>3 and .12 or .35)
+nextDropHopAt=H.clock()+.35
 if dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
 hum:MoveTo(landing)
 hum.Jump=true
