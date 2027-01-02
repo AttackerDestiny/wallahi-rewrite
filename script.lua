@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "424"
+local WALLAHI_VERSION = "425"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -6768,11 +6768,29 @@ if prefetched and typeof(from)=="Vector3" and typeof(to)=="Vector3" then
 local pFromDist=(prefetched.from-from).Magnitude
 local pToDist=(prefetched.to-to).Magnitude
 local pCannonOk=prefetched.useCannon==(useCannon==true)
-if pFromDist<=10 and pToDist<=2 and pCannonOk then
+if pFromDist<=55 and pToDist<=2 and pCannonOk then
 state.prefetchedPath=nil
 getgenv().WallahiPrefetchedPath=nil
 if getgenv().WallahiPrefetchDebug then getgenv().WallahiPrefetchDebug.Consumed=true end
-return prefetched.path
+local raw=prefetched.path
+local path=raw
+if pFromDist>1 then
+local dir=Vector3.new(to.X-from.X,0,to.Z-from.Z)
+if dir.Magnitude>1 then dir=dir*(1/dir.Magnitude) end
+local startIdx=1
+for i=1,#raw-1 do
+local p=raw[i].Position
+if p then
+local rel=Vector3.new(p.X-from.X,0,p.Z-from.Z)
+if rel:Dot(dir)>=.25 then startIdx=i;break end
+end
+end
+if startIdx>1 then
+path={Destination=raw.Destination,Navmesh=raw.Navmesh}
+for i=startIdx,#raw do path[#path+1]=raw[i] end
+end
+end
+return path
 end
 if getgenv().WallahiPrefetchDebug then getgenv().WallahiPrefetchDebug.Miss={from=from,to=to,pfrom=prefetched.from,pto=prefetched.to,cannon=useCannon,pFromDist=pFromDist,pToDist=pToDist,pCannonOk=pCannonOk,prefCannon=prefetched.useCannon} end
 end
@@ -9417,9 +9435,46 @@ end
 startPrefetch()
 local reached=false
 local exitDeadline=os.clock()+6
+local extended=false
+local extendStarted=nil
+local extendDir=Vector3.new(to.X-exit.X,0,to.Z-exit.Z)
+if extendDir.Magnitude>.1 then extendDir=extendDir*(1/extendDir.Magnitude) else extendDir=nil end
+local function canStepFrom(pos,dir)
+local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude;rp.FilterDescendantsInstances={localPlayer.Character};rp.RespectCanCollide=true
+local ahead=pos+Vector3.new(dir.X*4,0,dir.Z*4)
+local floor=workspace:Raycast(ahead+Vector3.new(0,3,0),Vector3.new(0,-12,0),rp)
+if not floor or not floor.Normal or floor.Normal.Y<.6 then return false end
+local wall=workspace:Raycast(pos+Vector3.new(0,1.5,0),Vector3.new(dir.X*4,0,dir.Z*4),rp)
+return wall==nil
+end
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
-if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
+local pos=getRootPart().Position
+local dExit=(pos-exit).Magnitude
+if prefetchDone then
+if extended or dExit<=4 then reached=true; break end
 exitStep()
+elseif dExit<=4 and extendDir then
+extended=true
+if not extendStarted then extendStarted=os.clock() end
+local distFromExit=Vector3.new(pos.X-exit.X,0,pos.Z-exit.Z).Magnitude
+local stepDir=extendDir
+if not canStepFrom(pos,stepDir) then
+stepDir=nil
+for _,deg in ipairs({25,-25,50,-50,75,-75}) do
+local a=math.rad(deg);local cs,sn=math.cos(a),math.sin(a)
+local d=Vector3.new(extendDir.X*cs-extendDir.Z*sn,0,extendDir.X*sn+extendDir.Z*cs)
+if canStepFrom(pos,d) then stepDir=d;break end
+end
+end
+if stepDir and distFromExit<38 and os.clock()-extendStarted<1.8 then
+h:Move(stepDir,false)
+h:MoveTo(Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8))
+else
+h:MoveTo(pos)
+end
+else
+exitStep()
+end
 RunService.Heartbeat:Wait()
 end
 if not prefetchDone then
