@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "421"
+local WALLAHI_VERSION = "422"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -6342,6 +6342,7 @@ end
 gateParams.FilterDescendantsInstances=blockedGates
 gateParams.FilterType=Enum.RaycastFilterType.Include
 gateParams.RespectCanCollide=closedGates==nil
+local hasBlockedGates=#blockedGates>0
 local destination=to+Vector3.new(0,3,0)
 local floorHit=workspace:Raycast(to+Vector3.new(0,3,0),Vector3.new(0,-60,0),raycastParams)
 if floorHit and floorHit.Position and floorHit.Normal and floorHit.Normal.Y>.65 then
@@ -6531,7 +6532,7 @@ local slice=state.planSlice or .008
 local waitedAt=os.clock()
 task.wait()
 local dt=os.clock()-waitedAt
-state.planSlice=math.clamp(dt*.5,.005,.045)
+state.planSlice=math.clamp(dt*.5,.005,.025)
 yieldPlanAt=os.clock()+slice
 end
 end
@@ -6678,7 +6679,7 @@ and not (cfg.vars.jumpshortcuts ~= true and
 or ((link.label == "Jump" or link.label == "Jump1")
 and (math.abs(neighborPosition.Y-currentPosition.Y)>5
 or (neighborPosition-currentPosition).Magnitude>18))))
-and not workspace:Raycast(currentPosition+Vector3.new(0,3,0),neighborPosition-currentPosition,gateParams)
+and (not hasBlockedGates or not workspace:Raycast(currentPosition+Vector3.new(0,3,0),neighborPosition-currentPosition,gateParams))
 and (link.label~="Night"or nightEdge(currentPosition,neighborPosition))
 and (not((link.label=="Jump"or link.label=="Jump1")and neighborPosition.Y-currentPosition.Y>5)or nightEdge(currentPosition,neighborPosition)
 or (link.label=="Jump1"and currentPosition.X<=-290 and currentPosition.Z>=330 and neighborPosition.X<=-290 and neighborPosition.Z>=330 and neighborPosition.Y>currentPosition.Y))
@@ -9380,7 +9381,13 @@ state.coopYield=true
 state.prefetchDebug={At=os.clock(),Done=false,Instance=state.instanceId,Duplicates=state.duplicates}
 getgenv().WallahiPrefetchDebug=state.prefetchDebug
 local h=getHumanoid()
+local function exitStep()
+local p=getRootPart().Position
+local d=Vector3.new(exit.X-p.X,0,exit.Z-p.Z)
+if d.Magnitude>.05 then h:Move(d*(1/d.Magnitude),false) end
 h:MoveTo(exit)
+end
+exitStep()
 local prefetchWorker=nil
 local prefetchStarted=false
 local function startPrefetch()
@@ -9410,6 +9417,7 @@ local reached=false
 local exitDeadline=os.clock()+6
 while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
 if (getRootPart().Position-exit).Magnitude<=4 then reached=true; break end
+exitStep()
 RunService.Heartbeat:Wait()
 if not prefetchStarted then startPrefetch() end
 end
