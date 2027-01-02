@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "410"
+local WALLAHI_VERSION = "411"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8307,6 +8307,9 @@ local dropHops=0
 local nextDropHopAt=0
 local dropProgressAt=H.clock()
 local dropProgressPos=H.root().Position
+local dropSideDir=nil
+local dropSideUntil=0
+local dropSideSign=1
 local dropLedgeDir=nil
 local dropLedgeAt=0
 while true do
@@ -8324,10 +8327,29 @@ local dropStill=H.clock()-dropProgressAt
 local horiz=flatDistance(pos,landing)
 if horiz<=14 and math.abs(pos.Y-landing.Y)<=6 then break end
 local dir=Vector3.new(landing.X-pos.X,0,landing.Z-pos.Z)
+local blocked=dropStill>=.10
+if blocked and H.clock()>=dropSideUntil then
+local probe=RaycastParams.new();probe.FilterType=Enum.RaycastFilterType.Exclude;probe.RespectCanCollide=true;probe.FilterDescendantsInstances=character and{character}or{}
+local base=dir.Magnitude>.05 and dir*(1/dir.Magnitude) or Vector3.new(0,0,1)
+local sides={Vector3.new(-base.Z,0,base.X),Vector3.new(base.Z,0,-base.X)}
+local bestSide=nil;local bestFree=-1
+for si,sd in ipairs(sides) do
+local hit=workspace:Raycast(pos+Vector3.new(0,2,0),sd*3.5,probe)
+local free=hit and hit.Distance or 3.5
+if free>bestFree+.5 then bestFree=free;bestSide=sd;dropSideSign=si==1 and 1 or -1 end
+end
+if bestSide and bestFree>1.0 then
+dropSideDir=bestSide
+dropSideUntil=H.clock()+.65
+dropProgressAt=H.clock();dropProgressPos=pos
+end
+end
+local steerDir=dir
+if dropSideDir and H.clock()<dropSideUntil then steerDir=dropSideDir end
 do
 local dgRoot=H.root()
 local dg=dgRoot:FindFirstChild("WallahiTweenDropGround")
-if pos.Y-landing.Y>6 and horiz>3 and dir.Magnitude>.05 then
+if pos.Y-landing.Y>6 and horiz>3 and steerDir.Magnitude>.05 then
 if not dg then
 dg=Instance.new("BodyVelocity")
 dg.Name="WallahiTweenDropGround"
@@ -8335,10 +8357,13 @@ dg.MaxForce=Vector3.new(60000,0,60000)
 dg.P=12500
 dg.Parent=dgRoot
 end
-dg.Velocity=(dir/dir.Magnitude)*math.min(liveSpeed(),math.max(2,horiz*5))
+local spd=math.min(liveSpeed(),math.max(2,horiz*5))
+if dropSideDir and H.clock()<dropSideUntil then spd=math.min(spd,4.5) end
+dg.Velocity=(steerDir/steerDir.Magnitude)*spd
 elseif dg then dg:Destroy() end
 end
 if pos.Y-landing.Y>6 then
+if not dropSideDir or H.clock()>=dropSideUntil then
 if not dropLedgeDir or H.clock()>=dropLedgeAt then
 local edgeNow=findDropEdge(pos,landing,offset,character)
 dropLedgeAt=H.clock()+.7
@@ -8354,9 +8379,15 @@ H.wait()
 continue
 end
 end
-if horiz>3 and dir.Magnitude>.05 then hum:Move(dir*(1/dir.Magnitude),false) end
-if horiz>3 then hum:MoveTo(landing) end
-if horiz>3 and dropStill>=.15 and H.clock()>=nextDropHopAt then
+end
+if dropSideDir and H.clock()<dropSideUntil then
+hum:Move(dropSideDir,false)
+hum:MoveTo(pos+dropSideDir*2.5)
+elseif horiz>3 and dir.Magnitude>.05 then
+hum:Move(dir*(1/dir.Magnitude),false)
+hum:MoveTo(landing)
+end
+if horiz>3 and not(dropSideDir and H.clock()<dropSideUntil) and dropStill>=.15 and H.clock()>=nextDropHopAt then
 if dropHops>=3 then stopDropAir();return false end
 dropHops+=1
 nextDropHopAt=H.clock()+.35
