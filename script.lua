@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "448"
+local WALLAHI_VERSION = "449"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7554,11 +7554,8 @@ if not speed or speed~=speed or speed<=0 then return 1 end
 return speed
 end
 local function liveSpeed()
-if activeGliderSpeedMode then
-local okG,humG=pcall(H.humanoid)
-if okG and humG and humG.FloorMaterial==Enum.Material.Air then return math.clamp(TWEEN_GLIDER_SPEED*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
-return math.clamp(TWEEN_GLIDER_SPEED*gliderCornerScale*terminalApproach,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
-end
+-- Glider speed stat is 70 and is unaffected by boosts; this mode must hold that exact speed, not a corner/approach-scaled fraction of it.
+if activeGliderSpeedMode then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
 return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR*terminalApproach*gliderCornerScale,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
@@ -9226,7 +9223,7 @@ end
 if dest then
 local d=Vector3.new(dest.X-rootNow.Position.X,0,dest.Z-rootNow.Position.Z)
 if d.Magnitude>.2 then
-local spd=math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
+local spd=activeGliderSpeedMode and TWEEN_GLIDER_SPEED or math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
 local v=rootNow.AssemblyLinearVelocity
 rootNow.AssemblyLinearVelocity=Vector3.new(d.X/d.Magnitude*spd,v.Y,d.Z/d.Magnitude*spd)
 end
