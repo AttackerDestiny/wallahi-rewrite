@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "454"
+local WALLAHI_VERSION = "455"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9455,7 +9455,8 @@ local prefetchStarted=false
 local function startPrefetch()
 if prefetchStarted then return end
 prefetchStarted=true
-prefetchWorker=task.delay(0,function()
+prefetchWorker=task.spawn(function()
+RunService.Heartbeat:Wait()
 local ok,path=pcall(findPath,exit,to,prefetchCannon)
 local dbg=getgenv().WallahiPrefetchDebug
 if dbg then dbg.Ok=ok; dbg.Err=tostring(path); dbg.Count=type(path)=="table" and #path or -1 end
