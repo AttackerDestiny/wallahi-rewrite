@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "438"
+local WALLAHI_VERSION = "439"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9649,8 +9649,12 @@ local rr=getRootPart()
 local b=rr and rr:FindFirstChild("WallahiPreplan")
 if b then b:Destroy() end
 if rr then
+local mode=cfg and cfg.vars and cfg.vars.movement
+local isTween=mode=="Tween Path"or mode=="TweenPathAlignPos"or mode=="TweenPathGliderSpeed"
 local v=rr.AssemblyLinearVelocity
-if Vector3.new(v.X,0,v.Z).Magnitude>.2 then rr.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0) end
+local horiz=Vector3.new(v.X,0,v.Z)
+local keepForward=isTween and toDir and horiz.Magnitude>.2 and horiz:Dot(toDir)>0
+if horiz.Magnitude>.2 and not keepForward then rr.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0) end
 end
 end)
 if not planDone then pcall(task.cancel,planWorker);state.coopYield=false end
