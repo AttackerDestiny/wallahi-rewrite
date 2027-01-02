@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "458"
+local WALLAHI_VERSION = "459"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8878,7 +8878,8 @@ if liveFloor then
 desired=Vector3.new(desired.X,liveFloor,desired.Z)
 local liveRoot=H.root()
 local liveHum=H.humanoid()
-if liveHum and liveHum.FloorMaterial==Enum.Material.Air then
+local liveAir=liveHum and (liveHum.FloorMaterial==Enum.Material.Air or liveRoot.AssemblyLinearVelocity.Y<-2 or (type(liveHum.GetState)=="function" and (liveHum:GetState()==Enum.HumanoidStateType.Freefall or liveHum:GetState()==Enum.HumanoidStateType.Jumping)))
+if liveAir then
 local hv=liveRoot.AssemblyLinearVelocity
 hv=Vector3.new(hv.X,0,hv.Z)
 if hv.Magnitude>=.5 then
