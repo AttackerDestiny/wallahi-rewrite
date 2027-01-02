@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "450"
+local WALLAHI_VERSION = "451"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7514,6 +7514,7 @@ local TWEEN_SAMPLE_STEP=.75
 local TWEEN_LOOKAHEAD_FACTOR=.05
 local activeGliderMode=false
 local activeGliderSpeedMode=false
+local gliderRampStart=0
 local activeLiftOnly=false
 local gliderCornerScale=1
 local terminalApproach=1
@@ -7555,7 +7556,14 @@ return speed
 end
 local function liveSpeed()
 -- Glider speed stat is 70 and is unaffected by boosts; this mode must hold that exact speed, not a corner/approach-scaled fraction of it.
-if activeGliderSpeedMode then return math.clamp(TWEEN_GLIDER_SPEED,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED) end
+if activeGliderSpeedMode then
+local base=math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
+if gliderRampStart>0 then
+local t=math.clamp((H.clock()-gliderRampStart)/.25,0,1)
+base=base+(TWEEN_GLIDER_SPEED-base)*t
+end
+return math.clamp(base,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
+end
 return math.clamp(rawMovespeed()*TWEEN_SAFETY_FACTOR*terminalApproach*gliderCornerScale,TWEEN_MIN_SPEED,TWEEN_MAX_SPEED)
 end
 local function isThinOverlay(instance)
@@ -8009,6 +8017,7 @@ align.Mode=Enum.PositionAlignmentMode.OneAttachment
 align.Attachment0=root.RootAttachment
 align.Responsiveness=TWEEN_RESPONSIVENESS
 align.MaxForce=math.huge
+gliderRampStart=H.clock()
 align.MaxVelocity=liveSpeed()
 report.TweenSpeed=align.MaxVelocity
 align.Position=targetPoint
