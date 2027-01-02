@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "436"
+local WALLAHI_VERSION = "437"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9557,7 +9557,7 @@ if revGuide then
 while guideIdx<=#revGuide do
 local gp=revGuide[guideIdx]
 local dx=Vector3.new(gp.X-pos.X,0,gp.Z-pos.Z)
-if dx.Magnitude<2.2 or (toDir and dx.Magnitude>0 and dx:Dot(toDir)<=.05*dx.Magnitude) then
+if dx.Magnitude<2.2 or (toDir and dx:Dot(toDir)<=2.5) then
 guideIdx+=1
 else
 guidePoint=gp;break
