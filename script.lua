@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "430"
+local WALLAHI_VERSION = "431"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7996,7 +7996,7 @@ if not keepMove then
 local ok,hum=pcall(H.humanoid)
 if ok and hum then pcall(function() hum:Move(Vector3.zero,false) end) end
 end
-pcall(function() local rr=H.root(); for _,nm in ipairs({"WallahiTweenDropAir","WallahiTweenDropGround"}) do local bv=rr and rr:FindFirstChild(nm); if bv then bv:Destroy() end end end)
+pcall(function() local rr=H.root(); for _,nm in ipairs({"WallahiTweenDropAir","WallahiTweenDropGround","WallahiPreplan"}) do local bv=rr and rr:FindFirstChild(nm); if bv then bv:Destroy() end end end)
 if state and state.tweenPathCleanup==stopTween then state.tweenPathCleanup=nil end
 end
 local function startTween(targetPoint,setPhysics)
@@ -9579,10 +9579,21 @@ end
 if stepDir then moveTarget=Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8) end
 end
 end
+local rootNow=getRootPart()
+local bv=rootNow:FindFirstChild("WallahiPreplan")
 if stepDir then
+if not bv then
+bv=Instance.new("BodyVelocity")
+bv.Name="WallahiPreplan"
+bv.MaxForce=Vector3.new(60000,0,60000)
+bv.P=12500
+bv.Parent=rootNow
+end
+bv.Velocity=stepDir*math.max(tonumber(h.WalkSpeed)or 16,8)
 h:Move(stepDir,false)
 h:MoveTo(moveTarget or pos)
 else
+if bv then bv:Destroy() end
 h:MoveTo(pos)
 end
 report.SteerTarget=tostring(aim)
@@ -9591,6 +9602,7 @@ report.FrameInterval=(report.FrameInterval or 1/30)*.8+math.min(now-lastClock,.2
 lastClock=now
 RunService.Heartbeat:Wait()
 end
+pcall(function() local rr=getRootPart();local b=rr:FindFirstChild("WallahiPreplan");if b then b:Destroy() end end)
 if not planDone then pcall(task.cancel,planWorker);state.coopYield=false end
 end
 end
