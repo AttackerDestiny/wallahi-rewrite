@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "414"
+local WALLAHI_VERSION = "415"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8894,9 +8894,8 @@ if (root-lastPosition).Magnitude>=.05 then lastPosition=root;lastProgress=H.cloc
 local still=H.clock()-lastProgress
 if still>=.03 then
 pcall(function()
-local envD=getgenv()
-local td=envD.WallahiTweenDiag
-if type(td)~="table" then td={};envD.WallahiTweenDiag=td end
+local td=_G.WallahiTweenDiag
+if type(td)~="table" then td={};_G.WallahiTweenDiag=td end
 if #td<80 then
 local hD=H.humanoid()
 td[#td+1]=string.format("%.2f p=(%.1f,%.1f,%.1f) des=(%.1f,%.1f,%.1f) mv=%.2f fm=%s st=%s j=%s still=%.2f",H.clock(),root.X,root.Y,root.Z,desired.X,desired.Y,desired.Z,moveVector.Magnitude,tostring(hD.FloorMaterial),tostring(hD:GetState()),tostring(hD.Jump),still)
