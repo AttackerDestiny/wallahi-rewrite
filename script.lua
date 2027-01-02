@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "434"
+local WALLAHI_VERSION = "435"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9528,6 +9528,8 @@ error("Hive lane exit blocked",0)
 end
 else
 local startPos=getRootPart().Position
+local toDir=Vector3.new(to.X-startPos.X,0,to.Z-startPos.Z)
+if toDir.Magnitude>.1 then toDir=toDir*(1/toDir.Magnitude) else toDir=nil end
 local planDone=false
 local prefetchCannon=cfg.vars.cannon==true
 state.prefetchedPath=nil
@@ -9572,7 +9574,11 @@ if revGuide then
 while guideIdx<=#revGuide do
 local gp=revGuide[guideIdx]
 local dx=Vector3.new(gp.X-pos.X,0,gp.Z-pos.Z)
-if dx.Magnitude<2.2 then guideIdx+=1 else guidePoint=gp;break end
+if dx.Magnitude<2.2 or (toDir and dx.Magnitude>0 and dx:Dot(toDir)<=.05*dx.Magnitude) then
+guideIdx+=1
+else
+guidePoint=gp;break
+end
 end
 if guideIdx>#revGuide then revGuide=nil end
 end
@@ -9640,7 +9646,15 @@ report.FrameInterval=(report.FrameInterval or 1/30)*.8+math.min(now-lastClock,.2
 lastClock=now
 RunService.Heartbeat:Wait()
 end
-pcall(function() local rr=getRootPart();local b=rr:FindFirstChild("WallahiPreplan");if b then b:Destroy() end end)
+pcall(function()
+local rr=getRootPart()
+local b=rr and rr:FindFirstChild("WallahiPreplan")
+if b then b:Destroy() end
+if rr then
+local v=rr.AssemblyLinearVelocity
+if Vector3.new(v.X,0,v.Z).Magnitude>.2 then rr.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0) end
+end
+end)
 entryDiag("preplan-exit","done="..tostring(planDone))
 if not planDone then pcall(task.cancel,planWorker);state.coopYield=false end
 end
