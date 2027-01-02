@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "441"
+local WALLAHI_VERSION = "442"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -6263,11 +6263,9 @@ state.redhq=atlasGateAllows("Red HQ Gate")
 state.bluehq=atlasGateAllows("Blue HQ Gate")
 state.dapper=atlasGateAllows("Dapper Shop")
 end
-local closedGateCacheAt=-1
-local closedGateCache=nil
 local function atlasClosedWalkingGates()
 local now=os.clock()
-if closedGateCache and now-closedGateCacheAt<.1 then return closedGateCache end
+if state.gateCache and now-(state.gateCacheAt or -1)<.1 then return state.gateCache end
 local blocked={}
 local stats=gameApi:Cache()
 for _,gate in ipairs(workspace.Gates:GetChildren())do
@@ -6279,8 +6277,8 @@ end)
 if not ok or allowed~=true then blocked[#blocked+1]=gate end
 end
 end
-closedGateCache=blocked
-closedGateCacheAt=now
+state.gateCache=blocked
+state.gateCacheAt=now
 return blocked
 end
 local createAtlasGraph=(function()
