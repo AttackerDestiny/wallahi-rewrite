@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "460"
+local WALLAHI_VERSION = "461"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8916,7 +8916,19 @@ end
 if align and align.Parent then align.Position=desired end
 local moveVector=desired-root
 moveVector=Vector3.new(moveVector.X,0,moveVector.Z)
-if not liveAir and moveVector.Magnitude>.05 then airCarryDir=moveVector*(1/moveVector.Magnitude) end
+if moveVector.Magnitude>.05 then
+local dir=moveVector*(1/moveVector.Magnitude)
+if not liveAir then
+airCarryDir=dir
+local carryRoot=H.root()
+local carryV=carryRoot.AssemblyLinearVelocity
+local carryH=Vector3.new(carryV.X,0,carryV.Z)
+if carryH.Magnitude>.25 and carryH:Dot(dir)<-.01 then
+local carrySpeed=carryH.Magnitude
+carryRoot.AssemblyLinearVelocity=Vector3.new(dir.X*carrySpeed,carryV.Y,dir.Z*carrySpeed)
+end
+end
+end
 report.SteerTarget=tostring(desired)
 if active then
 if moveVector.Magnitude>.05 then
