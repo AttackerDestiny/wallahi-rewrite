@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "412"
+local WALLAHI_VERSION = "413"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -8314,6 +8314,7 @@ local dropLedgeDir=nil
 local dropLedgeAt=0
 local dropDiag={}
 _G.WallahiDropDiag=dropDiag
+pcall(function() getgenv().WallahiDropDiag=dropDiag end)
 local function dd(tag)
 if #dropDiag<48 then
 local r=H.root();local h=H.humanoid()
