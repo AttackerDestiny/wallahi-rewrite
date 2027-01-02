@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "433"
+local WALLAHI_VERSION = "434"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7493,6 +7493,20 @@ report.State='arrived';report.Arrived=true
 end
 end
 end)()
+local function entryDiag(tag,extra)
+pcall(function()
+local plr=game:GetService("Players").LocalPlayer
+local c=plr and plr.Character
+local rr=c and c:FindFirstChild("HumanoidRootPart")
+local v=rr and rr.AssemblyLinearVelocity or Vector3.zero
+local rep=_G.AtlasWalkReport
+local dg=_G.WallahiEntryDiag
+if type(dg)~="table" then dg={};_G.WallahiEntryDiag=dg end
+if #dg<45 then
+dg[#dg+1]=string.format("%.3f %s p=(%.2f,%.2f,%.2f) v=(%.2f,%.2f,%.2f) repT=%s steer=%s %s",os.clock()%1000,tag,rr and rr.Position.X or 0,rr and rr.Position.Y or 0,rr and rr.Position.Z or 0,v.X,v.Y,v.Z,tostring(rep and rep.Target):sub(1,26),tostring(rep and rep.SteerTarget):sub(1,26),tostring(extra or ""))
+end
+end)
+end
 local createTweenPathWalker=(function()
 return function(H)
 local environment=type(getgenv)=='function'and getgenv()or nil
@@ -8000,6 +8014,7 @@ pcall(function() local rr=H.root(); for _,nm in ipairs({"WallahiTweenDropAir","W
 if state and state.tweenPathCleanup==stopTween then state.tweenPathCleanup=nil end
 end
 local function startTween(targetPoint,setPhysics)
+entryDiag("startTween","target="..tostring(targetPoint))
 stopTween(true)
 local root=H.root();local hum=H.humanoid()
 local align=Instance.new("AlignPosition")
@@ -8868,6 +8883,7 @@ end
 if ok then break end
 local targetIndexAhead=math.min(#surface,cursor+currentLookahead)
 local desired=surface[targetIndexAhead]or finalTarget.Target
+entryDiag("tweenframe","desired="..tostring(desired))
 local liveFloor=floorSampleAt(desired.X,desired.Z,desired.Y,offset,character)
 if liveFloor and root.Y-liveFloor>8 then
 local overheadFloor=floorSampleAt(desired.X,desired.Z,root.Y,offset,character)
@@ -9528,6 +9544,7 @@ end
 if #guide>0 then revGuide=guide;break end
 end
 end
+entryDiag("preplan-start","guide="..tostring(revGuide and #revGuide or 0).." to="..tostring(to))
 local report={State="planning",Destination=stepLabel or "destination",Target=tostring(to),SteerTarget=tostring(to),StartedAt=os.time(),StartedClock=os.clock()}
 _G.AtlasWalkReport=report
 state.coopYield=true
@@ -9610,6 +9627,7 @@ bv.P=12500
 bv.Parent=rootNow
 end
 bv.Velocity=stepDir*math.max(tonumber(h.WalkSpeed)or 16,8)
+entryDiag("preplan-step","step="..tostring(stepDir).." target="..tostring(moveTarget).." done="..tostring(planDone))
 h:Move(stepDir,false)
 h:MoveTo(moveTarget or pos)
 else
@@ -9623,6 +9641,7 @@ lastClock=now
 RunService.Heartbeat:Wait()
 end
 pcall(function() local rr=getRootPart();local b=rr:FindFirstChild("WallahiPreplan");if b then b:Destroy() end end)
+entryDiag("preplan-exit","done="..tostring(planDone))
 if not planDone then pcall(task.cancel,planWorker);state.coopYield=false end
 end
 end
@@ -9724,6 +9743,8 @@ end
 nativeAtlasRouteWait=nil
 end
 goTo = function(target, label, unusedArrivalOption)
+_G.WallahiEntryDiag={}
+entryDiag("goto-start","label="..tostring(label))
 local rootStart=getRootPart()
 if rootStart then
 for _,nm in ipairs({"WallahiTweenPathAlign","WallahiTweenPathOrientation","WallahiTweenDropAir","WallahiTweenDropGround","WallahiPreplan"}) do
@@ -9735,6 +9756,7 @@ if Vector3.new(v.X,0,v.Z).Magnitude>.2 then
 rootStart.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0)
 end
 end
+entryDiag("goto-cleaned","label="..tostring(label))
 if distanceTo(target) > 10 then
 if not state.collectionBusy then
 state.stopface = true
