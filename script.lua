@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "449"
+local WALLAHI_VERSION = "450"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9223,7 +9223,7 @@ end
 if dest then
 local d=Vector3.new(dest.X-rootNow.Position.X,0,dest.Z-rootNow.Position.Z)
 if d.Magnitude>.2 then
-local spd=activeGliderSpeedMode and TWEEN_GLIDER_SPEED or math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
+local spd=math.min(rawMovespeed(),TWEEN_GLIDER_SPEED)
 local v=rootNow.AssemblyLinearVelocity
 rootNow.AssemblyLinearVelocity=Vector3.new(d.X/d.Magnitude*spd,v.Y,d.Z/d.Magnitude*spd)
 end
