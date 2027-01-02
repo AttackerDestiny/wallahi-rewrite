@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "431"
+local WALLAHI_VERSION = "432"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9343,6 +9343,13 @@ assert((H.root().Position-(path.Destination or target)).Magnitude<=7,'Tween Path
 end
 local ok,why=pcall(run)
 stopTween()
+pcall(function()
+local rr=H.root()
+if rr then
+local v=rr.AssemblyLinearVelocity
+rr.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0)
+end
+end)
 activeGliderMode=false
 activeGliderSpeedMode=false
 activeLiftOnly=false
@@ -9704,6 +9711,17 @@ end
 nativeAtlasRouteWait=nil
 end
 goTo = function(target, label, unusedArrivalOption)
+local rootStart=getRootPart()
+if rootStart then
+for _,nm in ipairs({"WallahiTweenPathAlign","WallahiTweenPathOrientation","WallahiTweenDropAir","WallahiTweenDropGround","WallahiPreplan"}) do
+local stale=rootStart:FindFirstChild(nm)
+if stale then pcall(function() stale:Destroy() end) end
+end
+local v=rootStart.AssemblyLinearVelocity
+if Vector3.new(v.X,0,v.Z).Magnitude>.2 then
+rootStart.AssemblyLinearVelocity=Vector3.new(0,math.min(v.Y,0),0)
+end
+end
 if distanceTo(target) > 10 then
 if not state.collectionBusy then
 state.stopface = true
