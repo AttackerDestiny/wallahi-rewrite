@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "427"
+local WALLAHI_VERSION = "428"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -7280,6 +7280,8 @@ elseif bvStart then bvStart:Destroy() end
 elseif bvStart then bvStart:Destroy() end
 end
 local begin=H.clock();local limit=math.min(60,12+(H.root().Position-w.Position).Magnitude/math.max(h.WalkSpeed,1)*2.5)
+local initDir=Vector3.new(w.Position.X-H.root().Position.X,0,w.Position.Z-H.root().Position.Z)
+if initDir.Magnitude>.05 then h:Move(initDir*(1/initDir.Magnitude),false) end
 h:MoveTo(w.Position);desired=w.Position
 local previous=H.root().Position;local stuck=0;local stationarySamples=0;local last=H.clock();local commanded=last
 local groundedAt=last;local nextHopAt=0
