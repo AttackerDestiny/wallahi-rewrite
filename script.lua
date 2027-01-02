@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "437"
+local WALLAHI_VERSION = "438"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -9455,9 +9455,9 @@ end)
 end
 startPrefetch()
 local reached=false
-local exitDeadline=os.clock()+6
+local exitWork=0
+local exitLast=os.clock()
 local extended=false
-local extendStarted=nil
 local extendDir=Vector3.new(to.X-exit.X,0,to.Z-exit.Z)
 if extendDir.Magnitude>.1 then extendDir=extendDir*(1/extendDir.Magnitude) else extendDir=nil end
 local function canStepFrom(pos,dir)
@@ -9468,7 +9468,12 @@ if not floor or not floor.Normal or floor.Normal.Y<.6 then return false end
 local wall=workspace:Raycast(pos+Vector3.new(0,1.5,0),Vector3.new(dir.X*4,0,dir.Z*4),rp)
 return wall==nil
 end
-while os.clock()<exitDeadline and not state.stop and cfg and h.Health>0 do
+while not state.stop and cfg and h.Health>0 do
+local exitTick=os.clock()
+local exitDt=exitTick-exitLast
+exitLast=exitTick
+if exitDt<1.0 then exitWork+=exitDt end
+if exitWork>=6 then break end
 local pos=getRootPart().Position
 local dExit=(pos-exit).Magnitude
 if prefetchDone then
@@ -9476,7 +9481,6 @@ if extended or dExit<=4 then reached=true; break end
 exitStep()
 elseif dExit<=4 and extendDir then
 extended=true
-if not extendStarted then extendStarted=os.clock() end
 local distFromExit=Vector3.new(pos.X-exit.X,0,pos.Z-exit.Z).Magnitude
 local stepDir=extendDir
 if not canStepFrom(pos,stepDir) then
@@ -9487,7 +9491,7 @@ local d=Vector3.new(extendDir.X*cs-extendDir.Z*sn,0,extendDir.X*sn+extendDir.Z*c
 if canStepFrom(pos,d) then stepDir=d;break end
 end
 end
-if stepDir and distFromExit<38 and os.clock()-extendStarted<1.8 then
+if stepDir and distFromExit<38 then
 h:Move(stepDir,false)
 h:MoveTo(Vector3.new(pos.X+stepDir.X*8,pos.Y,pos.Z+stepDir.Z*8))
 else
@@ -9499,8 +9503,14 @@ end
 RunService.Heartbeat:Wait()
 end
 if not prefetchDone then
-local prefetchDeadline=os.clock()+2
-while not prefetchDone and os.clock()<prefetchDeadline do
+local prefetchWork=0
+local prefetchLast=os.clock()
+while not prefetchDone do
+local pTick=os.clock()
+local pDt=pTick-prefetchLast
+prefetchLast=pTick
+if pDt<1.0 then prefetchWork+=pDt end
+if prefetchWork>=2 then break end
 RunService.Heartbeat:Wait()
 end
 if not prefetchDone then pcall(task.cancel,prefetchWorker); state.coopYield=false end
@@ -9548,9 +9558,15 @@ report.FindSeconds=os.clock()-planStart
 end)
 if not planDone then
 local h=getHumanoid()
-local planDeadline=os.clock()+6
+local planWork=0
 local lastClock=os.clock()
-while not planDone and os.clock()<planDeadline and not state.stop and h.Health>0 do
+local planTick=lastClock
+while not planDone and not state.stop and h.Health>0 do
+local tickNow=os.clock()
+local tickDt=tickNow-planTick
+planTick=tickNow
+if tickDt<1.0 then planWork+=tickDt end
+if planWork>=6 then break end
 local pos=getRootPart().Position
 local guidePoint=nil
 if revGuide then
