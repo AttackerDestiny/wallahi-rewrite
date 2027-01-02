@@ -1,7 +1,7 @@
 -- Wallahi cooperative startup scheduler
 if _G.loading then return end
 _G.loading = true
-local WALLAHI_VERSION = "420"
+local WALLAHI_VERSION = "421"
 do
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local function ensure(name, fn)
@@ -6531,7 +6531,7 @@ local slice=state.planSlice or .008
 local waitedAt=os.clock()
 task.wait()
 local dt=os.clock()-waitedAt
-state.planSlice=math.clamp(dt*.3,.004,.030)
+state.planSlice=math.clamp(dt*.5,.005,.045)
 yieldPlanAt=os.clock()+slice
 end
 end
